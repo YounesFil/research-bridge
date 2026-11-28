@@ -89,3 +89,73 @@ export function useNoteMutations(paperId) {
     remove: useMutation({ mutationFn: api.deleteNote, onSuccess: invalidate }),
   };
 }
+
+// --- authors ---
+export const useAuthors = (params, enabled = true) =>
+  useQuery({
+    queryKey: ["authors", params],
+    queryFn: () => api.authors(params),
+    enabled,
+    placeholderData: (prev) => prev,
+  });
+export const useAuthor = (id) =>
+  useQuery({ queryKey: ["author", id], queryFn: () => api.author(id), enabled: !!id });
+export const useAuthorPapers = (id, params) =>
+  useQuery({
+    queryKey: ["authorPapers", id, params],
+    queryFn: () => api.authorPapers(id, params),
+    enabled: !!id,
+    placeholderData: (prev) => prev,
+  });
+export const useAuthorCollaborators = (id, limit = 25) =>
+  useQuery({
+    queryKey: ["authorCollabs", id, limit],
+    queryFn: () => api.authorCollaborators(id, limit),
+    enabled: !!id,
+  });
+export const useAuthorGraph = (id, limit = 20) =>
+  useQuery({
+    queryKey: ["authorGraph", id, limit],
+    queryFn: () => api.authorGraph(id, limit),
+    enabled: !!id,
+  });
+
+// --- topics & fields ---
+export const useTopics = (params, enabled = true) =>
+  useQuery({
+    queryKey: ["topics", params],
+    queryFn: () => api.topics(params),
+    enabled,
+    placeholderData: (prev) => prev,
+  });
+export const useTopic = (id) =>
+  useQuery({ queryKey: ["topic", id], queryFn: () => api.topic(id), enabled: !!id });
+export const useTopicPapers = (id, params) =>
+  useQuery({
+    queryKey: ["topicPapers", id, params],
+    queryFn: () => api.topicPapers(id, params),
+    enabled: !!id,
+    placeholderData: (prev) => prev,
+  });
+export const useField = (name) =>
+  useQuery({ queryKey: ["field", name], queryFn: () => api.field(name), enabled: !!name });
+
+// --- recommendations ---
+export const useRelatedPapers = (id, limit = 12) =>
+  useQuery({
+    queryKey: ["related", id, limit],
+    queryFn: () => api.relatedPapers(id, limit),
+    enabled: !!id,
+  });
+export const useCollectionRecommendations = (id, limit = 12) =>
+  useQuery({
+    queryKey: ["collRecs", id, limit],
+    queryFn: () => api.collectionRecommendations(id, limit),
+    enabled: !!id,
+  });
+export const useReadingPath = (paperId, maxPapers = 10, enabled = true) =>
+  useQuery({
+    queryKey: ["readingPath", paperId, maxPapers],
+    queryFn: () => api.readingPath(paperId, maxPapers),
+    enabled: enabled && !!paperId,
+  });

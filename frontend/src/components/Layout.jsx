@@ -1,9 +1,13 @@
 import { NavLink } from "react-router-dom";
-import { Bookmark, Home, Network, Route as RouteIcon, Search } from "lucide-react";
+import { Bookmark, Hash, Home, Network, Route as RouteIcon, Search, Users } from "lucide-react";
+
+import CommandPalette from "./CommandPalette.jsx";
 
 const LINKS = [
   { to: "/", label: "Home", icon: Home, end: true },
   { to: "/search", label: "Explore", icon: Search },
+  { to: "/authors", label: "Authors", icon: Users },
+  { to: "/topics", label: "Topics", icon: Hash },
   { to: "/graph", label: "Graph", icon: Network },
   { to: "/bridge", label: "Bridge", icon: RouteIcon },
   { to: "/collections", label: "Collections", icon: Bookmark },
@@ -18,6 +22,10 @@ function BridgeMark() {
       <circle cx="16" cy="11" r="3.2" fill="var(--amber)" />
     </svg>
   );
+}
+
+function openSearch() {
+  window.dispatchEvent(new Event("rb:open-search"));
 }
 
 export default function Layout({ children }) {
@@ -41,9 +49,15 @@ export default function Layout({ children }) {
               </NavLink>
             ))}
           </nav>
+          <button className="search-trigger" onClick={openSearch} aria-label="Search">
+            <Search size={15} />
+            <span className="search-trigger-label">Search</span>
+            <span className="kbd">{"⌘K"}</span>
+          </button>
         </div>
       </header>
       <main>{children}</main>
+      <CommandPalette />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Calendar,
   Check,
   ExternalLink,
@@ -25,6 +26,7 @@ import {
   useReferences,
 } from "../api/hooks";
 import CitationGraph from "../components/CitationGraph.jsx";
+import RelatedPapers from "../components/RelatedPapers.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { fieldColor, formatNumber } from "../lib/fields";
 
@@ -244,7 +246,14 @@ export default function Paper() {
         <div className="card stack gap-4 pad-lg">
           <h1 className="serif" style={{ fontSize: 27, lineHeight: 1.2 }}>{p.title || "Untitled paper"}</h1>
           {p.authors_detail?.length > 0 && (
-            <div className="muted">{p.authors_detail.map((a) => a.name).join(", ")}</div>
+            <div className="muted" style={{ fontSize: 14, lineHeight: 1.6 }}>
+              {p.authors_detail.map((a, i) => (
+                <span key={a.author_id}>
+                  <Link to={`/author/${a.author_id}`} className="author-link">{a.name}</Link>
+                  {i < p.authors_detail.length - 1 ? ", " : ""}
+                </span>
+              ))}
+            </div>
           )}
           <div className="row gap-4 wrap" style={{ fontSize: 13 }}>
             {p.publication_year && (
@@ -258,9 +267,9 @@ export default function Paper() {
           {p.topics?.length > 0 && (
             <div className="row gap-2 wrap">
               {p.topics.map((t) => (
-                <span key={t.topic_id} className="badge">
+                <Link key={t.topic_id} to={`/topic/${t.topic_id}`} className="badge">
                   <span className="dot" style={{ background: fieldColor(t.field_name) }} /> {t.name}
-                </span>
+                </Link>
               ))}
             </div>
           )}
@@ -271,6 +280,7 @@ export default function Paper() {
             <SaveToCollection paperId={p.paper_id} />
             <Link to={`/graph?seed=${p.paper_id}`} className="btn"><Network size={15} /> Open in graph</Link>
             <Link to="/bridge" className="btn"><RouteIcon size={15} /> Bridge from here</Link>
+            <Link to={`/reading-path?paper=${p.paper_id}`} className="btn"><BookOpen size={15} /> Reading path</Link>
             {p.doi && (
               <a href={`https://doi.org/${p.doi}`} target="_blank" rel="noreferrer" className="btn ghost">
                 <ExternalLink size={15} /> View DOI
@@ -285,6 +295,8 @@ export default function Paper() {
           <PaperMiniList title="References" sub="papers this one cites" query={references} />
           <PaperMiniList title="Cited by" sub="papers that cite this, in our data" query={citing} />
         </div>
+
+        <RelatedPapers paperId={p.paper_id} />
 
         <NotesCard paperId={p.paper_id} />
       </div>

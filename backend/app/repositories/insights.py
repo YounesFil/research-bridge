@@ -1,6 +1,7 @@
 """Aggregate analytics queries used by the insights dashboard."""
 from __future__ import annotations
 
+from app.cache import ttl_cache
 from app.db import fetch_all, fetch_one
 from app.models import (
     CrossFieldBridge,
@@ -26,6 +27,7 @@ def dataset_stats() -> DatasetStats:
     )
 
 
+@ttl_cache(300)
 def field_distribution(limit: int = 12) -> list[FieldCount]:
     rows = fetch_all(
         """SELECT t.field_name, COUNT(DISTINCT pt.paper_id) AS paper_count
@@ -39,6 +41,7 @@ def field_distribution(limit: int = 12) -> list[FieldCount]:
     return [FieldCount(**r) for r in rows]
 
 
+@ttl_cache(300)
 def year_trends() -> list[YearCount]:
     rows = fetch_all(
         """SELECT publication_year AS year, COUNT(*) AS paper_count
@@ -49,6 +52,7 @@ def year_trends() -> list[YearCount]:
     return [YearCount(**r) for r in rows]
 
 
+@ttl_cache(300)
 def influential(limit: int = 15) -> list[InfluentialPaper]:
     rows = fetch_all(
         """SELECT p.paper_id, p.title, p.publication_year, p.cited_by_count,
@@ -62,6 +66,7 @@ def influential(limit: int = 15) -> list[InfluentialPaper]:
     return [InfluentialPaper(**r) for r in rows]
 
 
+@ttl_cache(300)
 def cross_field_bridges(limit: int = 15) -> list[CrossFieldBridge]:
     rows = fetch_all(
         """SELECT p.paper_id, p.title,

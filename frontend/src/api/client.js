@@ -77,4 +77,25 @@ export const api = {
   updateNote: (id, body) =>
     request(`/notes/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deleteNote: (id) => request(`/notes/${id}`, { method: "DELETE" }),
+
+  // authors
+  authors: (params) => request(`/authors${qs(params)}`),
+  author: (id) => request(`/authors/${id}`),
+  authorPapers: (id, params) => request(`/authors/${id}/papers${qs(params)}`),
+  authorCollaborators: (id, limit = 25) =>
+    request(`/authors/${id}/collaborators${qs({ limit })}`),
+  authorGraph: (id, limit = 20) => request(`/authors/${id}/graph${qs({ limit })}`),
+
+  // topics & fields
+  topics: (params) => request(`/topics${qs(params)}`),
+  topic: (id) => request(`/topics/${id}`),
+  topicPapers: (id, params) => request(`/topics/${id}/papers${qs(params)}`),
+  field: (name) => request(`/topics/fields/${encodeURIComponent(name)}`),
+
+  // recommendations
+  relatedPapers: (id, limit = 12) => request(`/recommend/paper/${id}${qs({ limit })}`),
+  collectionRecommendations: (id, limit = 12) =>
+    request(`/recommend/collection/${id}${qs({ limit })}`),
+  readingPath: (paperId, maxPapers = 10) =>
+    request(`/recommend/reading-path${qs({ paper_id: paperId, max_papers: maxPapers })}`),
 };

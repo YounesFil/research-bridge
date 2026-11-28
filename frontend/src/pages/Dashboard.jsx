@@ -10,7 +10,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowRight, BarChart3, Layers, Network, Quote, Route as RouteIcon } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  BookOpen,
+  Hash,
+  Layers,
+  Network,
+  Quote,
+  Route as RouteIcon,
+  Users,
+} from "lucide-react";
 
 import {
   useCrossField,
@@ -158,6 +168,24 @@ export default function Dashboard() {
             icon={BarChart3}
             title="Explore & Insights"
             text="Search thousands of papers with filters, and read the trends, fields, and most influential work."
+          />
+          <FeatureCard
+            to="/reading-path"
+            icon={BookOpen}
+            title="Reading Path"
+            text="Turn any paper into an ordered reading list, from the foundational work up to the paper itself."
+          />
+          <FeatureCard
+            to="/authors"
+            icon={Users}
+            title="Authors"
+            text="Browse researchers by citation impact and explore who they publish with in the co-authorship network."
+          />
+          <FeatureCard
+            to="/topics"
+            icon={Hash}
+            title="Topics & Fields"
+            text="Move through the research landscape by topic and field, with trends and the topics that overlap."
           />
         </div>
       </section>

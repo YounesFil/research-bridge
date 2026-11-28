@@ -5,7 +5,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import fetch_one
-from app.routers import bridge, collections, insights, notes, papers
+from app.routers import (
+    authors,
+    bridge,
+    collections,
+    insights,
+    notes,
+    papers,
+    recommend,
+    topics,
+)
 
 app = FastAPI(
     title="ResearchBridge API",
@@ -22,7 +31,10 @@ app.add_middleware(
 )
 
 app.include_router(papers.router)
+app.include_router(authors.router)
+app.include_router(topics.router)
 app.include_router(bridge.router)
+app.include_router(recommend.router)
 app.include_router(collections.router)
 app.include_router(notes.router)
 app.include_router(insights.router)

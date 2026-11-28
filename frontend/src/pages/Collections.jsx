@@ -1,9 +1,38 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, FolderOpen, Plus, Trash2 } from "lucide-react";
+import { Bookmark, FolderOpen, Plus, Sparkles, Trash2 } from "lucide-react";
 
-import { useCollection, useCollectionMutations, useCollections } from "../api/hooks";
+import {
+  useCollection,
+  useCollectionMutations,
+  useCollectionRecommendations,
+  useCollections,
+} from "../api/hooks";
 import { EmptyState, ErrorState, Loading } from "../components/ui.jsx";
+
+function RecommendedForCollection({ id }) {
+  const recs = useCollectionRecommendations(id, 8);
+  const items = recs.data?.items || [];
+  if (recs.isLoading || items.length === 0) return null;
+  return (
+    <div className="card stack gap-3">
+      <div className="section-title row gap-2"><Sparkles size={14} /> Recommended for this collection</div>
+      <div className="stack gap-2">
+        {items.map((p) => (
+          <Link
+            key={p.paper_id}
+            to={`/paper/${p.paper_id}`}
+            className="row gap-3 hover"
+            style={{ padding: "7px 4px", borderRadius: 8 }}
+          >
+            <span className="grow clamp-2 serif" style={{ fontSize: 14 }}>{p.title || "Untitled"}</span>
+            <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{p.publication_year || "-"}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function CollectionDetail({ id }) {
   const detail = useCollection(id);
@@ -12,6 +41,7 @@ function CollectionDetail({ id }) {
   if (detail.isError || !detail.data) return null;
   const c = detail.data;
   return (
+    <div className="stack gap-5">
     <div className="card stack gap-4">
       <div className="section-title">{c.name} &mdash; papers</div>
       {c.papers.length === 0 ? (
@@ -39,6 +69,8 @@ function CollectionDetail({ id }) {
           ))}
         </div>
       )}
+    </div>
+    {c.papers.length > 0 && <RecommendedForCollection id={id} />}
     </div>
   );
 }

@@ -1,0 +1,1076 @@
+<!doctype html>
+<!--
+  THROWAWAY PROTOTYPE of the "ink and paper" theme. Not part of the app bundle.
+  Open with the dev server running:  http://localhost:5173/design/prototype.html
+  It reads live data from the API. The rules it demonstrates are written down in
+  DESIGN_CONTRACT.md next to this file. Delete this file once the theme lands in src/.
+-->
+<html lang="en" data-type="a" data-paper="xuan">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ResearchBridge · theme prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- one request per family so a bad axis spec cannot take the others down -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&display=swap" />
+<style>
+/* ================================================================
+   1. TOKENS  (this block is the theme; everything below only uses it)
+   ================================================================ */
+:root {
+  color-scheme: light;
+
+  /* paper */
+  --paper: #f6f0e1;                     /* unbleached xuan; renders near #ede5d4 once textured */
+  --mist: 241, 233, 216;                /* the paper as an rgb triple, for veils laid over the painting */
+  --sheet: rgba(255, 253, 247, 0.7);    /* anything you type into: a lighter slip laid on the page */
+  --wash: rgba(112, 84, 38, 0.09);      /* hover / pressed: a damp patch, texture shows through */
+  --rule: rgba(34, 29, 25, 0.13);       /* hairline between entries */
+  --rule-strong: rgba(34, 29, 25, 0.34);/* hairline under a heading, over a list */
+
+  /* ink */
+  --ink: #221d19;                       /* text, the nearest mountains */
+  --ink-soft: #554d45;                  /* metadata */
+  --ink-faint: #675e54;                 /* hints, placeholders, field borders */
+  --ink-far: 104, 116, 132;             /* the farthest mountains: ink thinned with indigo */
+
+  /* pigments: one job each */
+  --cinnabar: #a8321f;                  /* four uses only: the seal, the sun, "you are here", the primary action (and errors) */
+  --indigo: #2a4878;                    /* links, focus, the reader's own notes */
+  --malachite: #2e6148;                 /* open access / success */
+  --highlight: rgba(236, 196, 72, 0.55);/* highlighter over matched words, selection */
+
+  /* type: one family. Roman is the printed record, italic is the hand in the margin. */
+  --font: "Newsreader", "LXGW WenKai TC", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+
+  /* six sizes, no others */
+  --t-note: 13.5px;
+  --t-meta: 15px;
+  --t-body: 17px;
+  --t-entry: 19px;
+  --t-head: 22px;
+  --t-page: 42px;
+
+  --radius: 5px;
+  --maxw: 1180px;
+
+  /* paper texture: three tiled SVG noise layers, no image files */
+  --tex-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .30  0 0 0 0 .22  0 0 0 0 .12  .20 0 0 0 -.04'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  --tex-cloud: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='3' seed='8' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .46  0 0 0 0 .35  0 0 0 0 .18  .24 0 0 0 -.07'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  --tex-fiber: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='640'><filter id='a' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.007 .5' numOctaves='2' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .99  0 0 0 0 .94  6 0 0 0 -3.8'/><feGaussianBlur stdDeviation='.5'/></filter><filter id='b' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.3 .016' numOctaves='3' seed='29' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .27  0 0 0 0 .14  6 0 0 0 -4.1'/></filter><rect width='100%' height='100%' filter='url(%23a)' opacity='.32'/><rect width='100%' height='100%' filter='url(%23b)' opacity='.1'/></svg>");
+  /* one dry brush stroke, used as a mask wherever a quantity is drawn */
+  --stroke: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'><path fill-rule='evenodd' d='M0 5.4C5 2.2 16 1.7 40 2L96 1.3C99 2.4 100 4 98.6 5C100 6.2 99 8 96.5 8.6L42 8.2C20 8.7 7 8.2 0 5.4ZM7 4.5L58 4.1L58 4.7L7 5ZM3 6.5L38 6.3L38 6.8L3 6.9Z'/></svg>");
+}
+
+/* alternatives offered in the prototype only: the contract keeps exactly one of each */
+:root[data-type="b"] { --font: "Fraunces", "LXGW WenKai TC", Georgia, serif; }
+:root[data-type="c"] { --font: "Literata", "LXGW WenKai TC", Georgia, serif; }
+:root[data-paper="plain"] { --paper: #f7f3e8; --mist: 245, 240, 228; --tex-cloud: none; --tex-fiber: none; }
+
+/* ================================================================
+   2. BASE
+   ================================================================ */
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body {
+  margin: 0;
+  background: var(--tex-fiber), var(--tex-grain), var(--tex-cloud);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  font-variant-numeric: lining-nums;
+  text-rendering: optimizeLegibility;
+  padding-bottom: 96px;
+}
+h1, h2, h3, p, ol, ul, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+a, .linkish { color: var(--indigo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover, .linkish:hover { text-decoration-thickness: 2px; }
+.linkish { border: 0; background: none; padding: 0; cursor: pointer; }
+::selection { background: var(--highlight); }
+:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 3px; }
+mark { background: none; color: inherit; box-shadow: inset 0 -0.55em 0 var(--highlight); }
+.hand { font-style: italic; }
+.soft { color: var(--ink-soft); }
+.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 28px; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 20; background: var(--ink); color: #fffaf0; padding: 10px 14px; border-radius: var(--radius); }
+.skip:focus { top: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ================================================================
+   3. MASTHEAD
+   ================================================================ */
+.masthead { display: flex; align-items: center; gap: 28px; padding: 16px 0 13px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font-size: 25px; font-weight: 500; letter-spacing: -0.01em; }
+.brand:hover { text-decoration: none; }
+.brand em { font-weight: 400; }
+.seal {
+  display: inline-grid; place-items: center; width: 38px; height: 38px;
+  background: var(--cinnabar); color: #fffaf0; font-size: 18px; font-weight: 600; line-height: 1; letter-spacing: -0.02em;
+  border-radius: 4px 6px 5px 7px; transform: rotate(-4deg); filter: url(#rough);
+}
+.nav { display: flex; align-items: center; gap: 6px 22px; margin-left: auto; flex-wrap: wrap; font-size: 16px; }
+.nav .sep { width: 1px; height: 16px; background: var(--rule-strong); }
+.nav a { color: var(--ink-soft); text-decoration: none; position: relative; padding: 6px 0; }
+.nav a:hover { color: var(--ink); }
+/* "you are here": darker, heavier, and one pen stroke under the word */
+.nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.nav a[aria-current="page"]::after {
+  content: ""; position: absolute; left: -4px; right: -4px; bottom: -2px; height: 8px;
+  background: var(--cinnabar);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'><path d='M1 5 C18 1.5 44 7 99 3' stroke='black' stroke-width='2.4' fill='none' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
+}
+.letterhead { border-top: 1px solid var(--rule-strong); }
+
+/* ================================================================
+   4. HOME · the opening: a question, a search box, and the landscape
+   ================================================================ */
+.hero { position: relative; padding-top: 26px; }
+.opening { position: relative; z-index: 1; min-height: 190px; pointer-events: none; }   /* the scroll behind stays draggable */
+.opening form, .opening .try { pointer-events: auto; }
+.hero h1 { font-size: var(--t-page); font-weight: 350; line-height: 1.08; letter-spacing: -0.02em; }
+.hero h1 em { font-weight: 300; }
+
+/* the search box looks like a search box */
+.search { position: relative; margin-top: 18px; width: min(100%, 540px); }
+.search svg { position: absolute; left: 17px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; color: var(--ink-faint); pointer-events: none; }
+.search input {
+  width: 100%; height: 54px; padding: 0 56px 0 50px; font-size: var(--t-entry);
+  background: var(--sheet); border: 1.5px solid var(--ink); border-radius: var(--radius);
+}
+.search input::placeholder { color: var(--ink-faint); font-style: italic; opacity: 1; }
+.search kbd {
+  position: absolute; right: 15px; top: 50%; translate: 0 -50%; pointer-events: none;
+  font: 500 13px/1 var(--font); color: var(--ink-soft); border: 1px solid var(--ink-faint); border-radius: 4px; padding: 5px 8px;
+}
+.search input:focus + kbd, .search input:not(:placeholder-shown) + kbd { display: none; }
+.try button, .tally .linkish { min-height: 32px; }
+.try { margin-top: 8px; min-height: 32px; align-items: center; font-size: var(--t-meta); color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+/* the landscape: papers per year in each field, as ranges of ink. It is also the year filter. */
+.scroll { position: absolute; right: 0; top: 4px; width: 64%; height: 212px; }
+.scroll svg { display: block; width: 100%; height: 100%; overflow: visible; cursor: ew-resize; touch-action: pan-y; user-select: none; }
+.cap { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 34px; margin: 6px 0 0 36%; font-size: var(--t-note); color: var(--ink-soft); }
+#land-read { font-variant-numeric: tabular-nums; }
+#land-read.bad { color: var(--cinnabar); }
+.range { transition: opacity 0.18s; }
+.range .edge { fill: none; stroke-width: 1.1; stroke-linejoin: round; }
+.range .band { fill: none; }
+.range .deep { opacity: 0; transition: opacity 0.18s; }
+.has-lit .range { opacity: 0.28; }
+.has-lit .range.lit { opacity: 1; }
+.range.lit .deep { opacity: 1; }
+.range-label { font: 500 13.5px var(--font); fill: var(--ink); paint-order: stroke; stroke: rgb(var(--mist)); stroke-width: 4px; stroke-linejoin: round; opacity: 0; transition: opacity 0.18s; pointer-events: none; }
+.range-label.lit { opacity: 1; }
+.sun { fill: var(--cinnabar); }
+.sun-label { font: italic 13px var(--font); fill: var(--ink-soft); }
+a:hover .sun-label { fill: var(--indigo); text-decoration: underline; }
+.axis line { stroke: var(--ink-faint); stroke-opacity: 0.55; }
+.axis text { font: 12.5px var(--font); fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.sel rect { fill: rgba(var(--mist), 0.78); }
+.sel line { stroke: var(--cinnabar); stroke-width: 1; }
+.sel text { font: 600 13px var(--font); fill: var(--cinnabar); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: rgb(var(--mist)); stroke-width: 4px; }
+#hair { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0; pointer-events: none; }
+
+/* ================================================================
+   5. HOME · the ledger and its margin
+   ================================================================ */
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; column-gap: 60px; align-items: start; margin-top: 22px; }
+
+.tally { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; min-height: 36px; font-size: var(--t-meta); color: var(--ink-soft); }
+.tally #tally { color: var(--ink); }
+.tally .spacer { flex: 1; }
+.years { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.years input {
+  width: 4.4em; height: 32px; padding: 0 8px; text-align: center; font-variant-numeric: tabular-nums;
+  background: var(--sheet); border: 1px solid var(--ink-faint); border-radius: var(--radius);
+}
+.years input:user-invalid, .years.bad input { border-color: var(--cinnabar); }
+.atleast { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.atleast input { width: 5.6em; height: 32px; padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; background: var(--sheet); border: 1px solid var(--ink-faint); border-radius: var(--radius); }
+.atleast input::placeholder, .years input::placeholder { color: var(--ink-faint); font-style: italic; opacity: 1; }
+.seg { display: inline-flex; border: 1px solid var(--ink-faint); border-radius: var(--radius); overflow: hidden; }
+.seg button { height: 32px; padding: 0 12px; border: 0; background: transparent; cursor: pointer; color: var(--ink-soft); }
+.seg button + button { border-left: 1px solid var(--ink-faint); }
+.seg button:hover { background: var(--wash); }
+.seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+.seg button:focus-visible { outline-offset: -3px; }
+
+/* hairlines, no cards. Columns are labelled once, at the top. */
+.cols, .entry { display: grid; grid-template-columns: 40px minmax(0, 1fr) 52px 128px; column-gap: 24px; }
+/* on a wide page the numbers hang in the margin, so titles line up with the heading and the search box */
+@media (min-width: 1340px) { .cols, .ledger { margin-left: -64px; } .message { padding-left: 64px; } }
+.cols { margin-top: 10px; padding: 0 8px 5px 0; font-size: var(--t-note); color: var(--ink-soft); }
+.cols span:first-child, .cols span:nth-child(3), .cols span:last-child { text-align: right; }
+.ledger { position: relative; border-top: 1px solid var(--rule-strong); transition: opacity 0.12s 0.15s; }
+.ledger[aria-busy="true"] { opacity: 0.5; }
+.entry { align-items: baseline; padding: 8px 8px 7px 0; border-bottom: 1px solid var(--rule); color: inherit; text-decoration: none; }
+.entry:hover { background: var(--wash); text-decoration: none; }
+.entry:focus-visible { outline-offset: -2px; background: var(--wash); }
+.entry .no { text-align: right; color: var(--ink-faint); font-size: var(--t-meta); font-variant-numeric: tabular-nums; }
+.entry .title { display: block; font-size: var(--t-entry); font-weight: 550; line-height: 1.28; text-wrap: pretty; }
+.entry:hover .title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.entry:visited .title { color: var(--ink-soft); }   /* you have opened this one */
+.entry .meta { display: block; margin-top: 2px; font-size: var(--t-meta); line-height: 1.4; color: var(--ink-soft); }
+.entry .meta .y { display: none; }
+.entry .year { text-align: right; font-size: var(--t-meta); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.entry .cited { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* how much it is cited, as one dry brush stroke: the list doubles as a bar chart */
+.entry .cited i { display: block; height: 5px; width: calc(var(--w, 0) * 100%); min-width: 4px; margin: 4px 0 0 auto; background: var(--ink); opacity: 0.4; mask: var(--stroke) center / 100% 100% no-repeat; }
+.ledger.compact .entry { padding: 7px 8px 6px 0; }
+.ledger.compact .title { font-size: var(--t-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledger.compact .meta, .ledger.compact .cited i { display: none; }
+
+.more { display: flex; align-items: center; gap: 18px; margin-top: 22px; font-size: var(--t-meta); color: var(--ink-soft); }
+
+/* margin: the index of fields, which is also the legend of the landscape */
+.margin { font-size: 15.5px; }
+.margin h2 { font-size: var(--t-head); font-weight: 500; letter-spacing: -0.01em; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--rule-strong); }
+.fields { display: grid; }
+.fields button {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; min-height: 32px;
+  border: 0; background: none; padding: 5px 0; cursor: pointer; text-align: left; line-height: 1.3; color: var(--ink-soft);
+}
+.fields button:hover { color: var(--ink); }
+.fields button:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.fields button span { position: relative; display: inline-block; }
+.fields button small { font-size: var(--t-note); font-variant-numeric: tabular-nums; }
+/* chosen filter: ink + weight, and a red-pencil ring drawn round it */
+.fields button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.fields button[aria-pressed="true"] span::after {
+  content: ""; position: absolute; inset: -4px -12px -5px -12px; pointer-events: none;
+  background: var(--cinnabar);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 44' preserveAspectRatio='none'><path d='M16 26 C8 11 40 3 68 4 C98 5 116 13 112 24 C108 37 72 41 46 40 C20 39 4 33 9 20 C13 11 30 6 46 6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
+}
+
+.colophon b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.colophon { margin-top: 72px; padding-top: 14px; border-top: 1px solid var(--rule-strong); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font-size: var(--t-note); color: var(--ink-soft); }
+
+/* ================================================================
+   5b. TRENDS · the exact numbers (everything the old dashboard charted)
+   ================================================================ */
+.trends { padding-top: 34px; display: grid; gap: 48px; }
+.trends h1 { font-size: var(--t-page); font-weight: 350; line-height: 1.08; letter-spacing: -0.02em; }
+.trends .intro { margin-top: 8px; color: var(--ink-soft); max-width: 68ch; }
+.trends .intro b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.trends h2 { font-size: var(--t-head); font-weight: 500; padding-bottom: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--rule-strong); }
+.trends h2 small { font-size: var(--t-note); font-weight: 400; color: var(--ink-soft); margin-left: 10px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+.bars li { display: grid; grid-template-columns: 190px minmax(0, 1fr) 52px; gap: 14px; align-items: center; min-height: 30px; font-size: var(--t-meta); }
+.bars li span { color: var(--ink-soft); }
+.bars li i { display: block; height: 8px; width: calc(var(--w) * 100%); min-width: 4px; background: var(--ink); opacity: 0.5; mask: var(--stroke) center / 100% 100% no-repeat; transform: scaleX(-1); transform-origin: center; justify-self: start; }
+.bars li b { text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+.yearly svg { display: block; width: 100%; height: 250px; overflow: visible; }
+.yearly rect.bar { fill: var(--ink); opacity: 0.42; }
+.yearly rect.bar.on { opacity: 0.95; }
+.yearly .grid { stroke: var(--rule); }
+.yearly text { font: 12.5px var(--font); fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.yearly p { min-height: 24px; font-size: var(--t-note); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.rank a { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; column-gap: 14px; align-items: baseline; padding: 8px 4px 7px 0; border-bottom: 1px solid var(--rule); color: inherit; text-decoration: none; }
+.rank a:hover { background: var(--wash); }
+.rank a:hover .t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.rank .n { text-align: right; color: var(--ink-faint); font-size: var(--t-meta); font-variant-numeric: tabular-nums; }
+.rank .t { font-weight: 550; line-height: 1.3; }
+.rank .m { display: block; font-weight: 400; font-size: var(--t-note); color: var(--ink-soft); margin-top: 2px; }
+.rank .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ================================================================
+   6. CONTROLS
+   ================================================================ */
+.btn {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 17px; cursor: pointer; text-decoration: none;
+  font-size: var(--t-meta); font-weight: 500; color: var(--ink);
+  background: transparent; border: 1.5px solid var(--ink); border-radius: var(--radius);
+}
+.btn:hover { background: var(--wash); text-decoration: none; }
+.btn:active { translate: 0 1px; }
+.btn.primary { background: var(--cinnabar); border-color: var(--cinnabar); color: #fffaf0; }
+.btn.primary:hover { background: #932a19; border-color: #932a19; }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.field { height: 40px; padding: 0 12px; background: var(--sheet); border: 1px solid var(--ink-faint); border-radius: var(--radius); }
+.field::placeholder { color: var(--ink-faint); font-style: italic; opacity: 1; }
+.tag { font-size: var(--t-note); color: var(--ink-soft); white-space: nowrap; }
+.tag::before { content: ""; display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.45em; border-radius: 50%; background: var(--dot, var(--ink-faint)); }
+
+/* messages set on the page itself: nothing found, something broke */
+.message { padding: 34px 0 30px 64px; color: var(--ink-soft); }
+.message b { display: block; font-size: var(--t-head); font-weight: 500; color: var(--ink); margin-bottom: 2px; }
+.message.error b { color: var(--cinnabar); }
+.message .btn { margin-top: 14px; }
+
+/* ================================================================
+   7. THEME SHEET (reference page of the prototype)
+   ================================================================ */
+.sheet { padding-top: 44px; display: grid; gap: 56px; }
+.sheet > section > h2 { font-size: var(--t-head); font-weight: 500; padding-bottom: 6px; margin-bottom: 22px; border-bottom: 1px solid var(--rule-strong); }
+.sheet .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }
+.type-card { text-align: left; border: 1.5px solid transparent; border-radius: var(--radius); padding: 16px 18px 18px; background: none; cursor: pointer; }
+.type-card:hover { background: var(--wash); }
+.type-card[aria-pressed="true"] { border-color: var(--cinnabar); }
+.type-card .who { font: 12px/1.3 system-ui, sans-serif; color: var(--ink-faint); margin-bottom: 10px; }
+.type-card .big { font-size: 36px; font-weight: 350; line-height: 1.06; letter-spacing: -0.022em; }
+.type-card .big em { font-weight: 300; }
+.type-card .t { font-size: var(--t-entry); font-weight: 500; margin-top: 14px; line-height: 1.28; }
+.type-card .m { font-size: var(--t-meta); color: var(--ink-soft); }
+.type-card .n { font-size: var(--t-note); font-style: italic; color: var(--indigo); margin-top: 6px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px 26px; }
+.swatch { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; font-size: var(--t-note); line-height: 1.35; color: var(--ink-soft); }
+.swatch i { width: 44px; height: 44px; border-radius: 50%; background: var(--c); border: 1px solid rgba(34, 29, 25, 0.2); }
+.swatch b { display: block; font-weight: 500; font-size: var(--t-meta); color: var(--ink); }
+.scale > * + * { margin-top: 12px; }
+.scale small { font: 11.5px/1 system-ui, sans-serif; color: var(--ink-faint); margin-left: 12px; white-space: nowrap; letter-spacing: 0; font-style: normal; }
+.controls { display: flex; flex-wrap: wrap; gap: 18px 26px; align-items: center; }
+.reading { max-width: 68ch; }
+.reading h3 { font-size: 40px; font-weight: 350; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+.reading .by { margin: 10px 0 18px; color: var(--ink-soft); font-size: var(--t-meta); }
+.reading .note { margin-top: 20px; color: var(--indigo); font-style: italic; padding-left: 22px; position: relative; }
+.reading .note::before { content: "↳"; position: absolute; left: 0; font-style: normal; }
+.sheet .three .message { padding: 0; }
+
+/* ================================================================
+   8. PROTOTYPE CONTROLS (not part of the design)
+   ================================================================ */
+.proto-bar {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 10;
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100vw - 20px);
+  font: 12px/1 system-ui, sans-serif; color: #e9e6df;
+  background: rgba(28, 26, 24, 0.94); border-radius: 10px; padding: 8px 12px;
+}
+.proto-bar span { opacity: 0.6; }
+.proto-bar button { background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 8px; cursor: pointer; }
+.proto-bar button[aria-pressed="true"] { background: #e9e6df; color: #1c1a18; }
+.proto-bar button:focus-visible { outline: 2px solid #9db8ea; }
+
+[hidden] { display: none !important; }
+@media (max-width: 900px) {
+  .hero { display: flex; flex-direction: column; padding-top: 24px; }
+  .opening { order: 1; min-height: 0; pointer-events: auto; }
+  .scroll { order: 2; position: static; width: 100%; height: 118px; margin-top: 10px; }
+  .cap { order: 3; margin-left: 0; justify-content: flex-end; }
+  #land-read:not(.bad) { display: none; }      /* on a phone the year fields speak for themselves */
+  .try { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+  .nav, .try, .fields { scrollbar-width: none; }
+  .years input, .atleast input, .seg button, .try button, .tally .linkish { height: 44px; min-height: 44px; }
+  .nav a { padding: 12px 0; }   /* the clipped last item is the cue to swipe */
+  .masthead { gap: 6px 20px; padding-bottom: 8px; }
+  .search { width: 100%; }
+  .hero h1 { font-size: 30px; }
+  .two { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .bars li { grid-template-columns: 132px minmax(0, 1fr) 46px; }
+  .nav .sep { display: none; }
+  .body { grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
+  .margin { display: contents; }               /* fields slot in above the list */
+  .by-field { order: 1; } .list { order: 2; margin-top: 14px; }
+  .by-field h2 { display: none; }
+  .fields { display: flex; gap: 24px; overflow-x: auto; margin: 0 -14px; padding: 6px 14px; }  /* one swipeable row */
+  .fields button { width: auto; gap: 6px; white-space: nowrap; flex: none; min-height: 44px; }
+  .cols, .entry { grid-template-columns: 26px minmax(0, 1fr) 84px; column-gap: 18px; }
+  .cols span:nth-child(3), .entry .year { display: none; }
+  .entry .meta .y { display: inline; }
+  .sheet .three { grid-template-columns: 1fr; }
+  .nav { margin: 0 -14px; padding: 0 14px 4px; gap: 20px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; width: calc(100% + 28px); }
+  .message { padding-left: 44px; }
+  .proto-bar { left: 8px; right: 8px; transform: none; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- roughens an edge so it reads as stamped: the seal, the sun -->
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" /></filter>
+  <!-- turns clean shapes into brushwork: a ragged edge, and ink that pools in vertical drags -->
+  <filter id="brush" x="-3%" y="-12%" width="106%" height="124%">
+    <feTurbulence type="fractalNoise" baseFrequency=".03 .07" numOctaves="2" seed="5" result="n" />
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d" />
+    <feTurbulence type="fractalNoise" baseFrequency=".022 .04" numOctaves="3" seed="14" result="s" />
+    <feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.25 0 0 0 1.6" result="m" />
+    <feComposite in="d" in2="m" operator="in" />
+  </filter>
+</svg>
+
+<a class="skip" href="#ledger">Skip to the papers</a>
+<div class="wrap">
+  <header class="masthead">
+    <a class="brand" href="/"><span class="seal" aria-hidden="true">RB</span><span>Research<em>Bridge</em></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#papers" data-set="view" data-v="home" aria-current="page">Papers</a>
+      <a href="/authors">Authors</a>
+      <a href="/topics">Topics</a>
+      <a href="#trends" data-set="view" data-v="trends">Trends</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="/map" title="Papers laid out by what they say">Map</a>
+      <a href="/graph" title="Walk the citation network">Graph</a>
+      <a href="/bridge" title="How two papers are connected">Bridge</a>
+      <a href="/reading-path" title="What to read before a paper">Reading path</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="/collections">Collections</a>
+    </nav>
+  </header>
+  <div class="letterhead"></div>
+
+  <!-- ============================ HOME ============================ -->
+  <main id="view-home">
+    <section class="hero">
+      <figure class="scroll" id="scroll">
+        <svg id="land" role="img" aria-label="Papers published per year in each field, drawn as layered mountain ranges. Drag across it to filter the list by year; the year fields below it do the same."></svg>
+      </figure>
+      <div class="opening">
+        <h1>What are you reading <em id="when">today?</em></h1>
+        <form class="search" role="search" id="search-form">
+          <label class="sr-only" for="q">Search papers by title or abstract</label>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
+          <input id="q" type="search" autocomplete="off" placeholder="Search titles and abstracts" />
+          <kbd title="Press / to search">/</kbd>
+        </form>
+        <p class="try"><span class="hand">Try</span>
+          <button class="linkish" type="button" data-try="attention">attention</button>
+          <button class="linkish" type="button" data-try="residual networks">residual networks</button>
+          <button class="linkish" type="button" data-try="hippocampus">hippocampus</button>
+        </p>
+      </div>
+      <div class="cap">
+        <span id="land-read" role="status"></span>
+        <span class="years" id="years">
+          <label for="from">Years</label>
+          <input id="from" type="number" inputmode="numeric" min="1900" max="2030" placeholder="from" aria-label="From year" />
+          <span aria-hidden="true">–</span>
+          <input id="to" type="number" inputmode="numeric" min="1900" max="2030" placeholder="to" aria-label="To year" />
+        </span>
+      </div>
+    </section>
+
+    <div class="body">
+      <div class="list">
+        <div class="tally">
+          <span id="tally" role="status">Loading papers…</span>
+          <button class="linkish" id="clear" type="button" hidden>Clear filters</button>
+          <span class="spacer"></span>
+          <label class="atleast">Cited at least <input id="min" type="number" inputmode="numeric" min="0" step="100" placeholder="any" /></label>
+          <span class="seg" role="group" aria-label="List density">
+            <button type="button" data-density="full" aria-pressed="true">Detailed</button>
+            <button type="button" data-density="compact" aria-pressed="false">Titles only</button>
+          </span>
+        </div>
+        <div class="cols" aria-hidden="true"><span>No.</span><span>Paper</span><span>Year</span><span>Cited by</span></div>
+        <ol class="ledger" id="ledger" aria-busy="true"></ol>
+        <div class="more" id="more" hidden>
+          <button class="btn" id="more-btn" type="button">Show 30 more</button>
+          <span id="more-count"></span>
+        </div>
+      </div>
+
+      <aside class="margin" aria-label="Browse">
+        <section class="by-field">
+          <h2>Fields</h2>
+          <div class="fields" id="fields" role="group" aria-label="Filter by field"></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="colophon"><span><b id="n-papers">…</b> papers and <b id="n-cites">…</b> citations, from OpenAlex.</span><span><a href="#trends" data-set="view" data-v="trends">Trends: the exact numbers behind the landscape</a></span></footer>
+  </main>
+
+  <!-- ============================ TRENDS ============================ -->
+  <main class="trends" id="view-trends" hidden>
+    <header>
+      <h1>Trends</h1>
+      <p class="intro" id="t-intro">The exact numbers behind the landscape on the Papers page.</p>
+    </header>
+    <div class="two">
+      <section>
+        <h2>Papers by field</h2>
+        <ol class="bars" id="t-fields"></ol>
+      </section>
+      <section class="yearly">
+        <h2>Papers by year</h2>
+        <svg id="t-years" role="img" aria-label="Papers published per year"></svg>
+        <p id="t-year-read">Point at a year to read its count.</p>
+      </section>
+    </div>
+    <div class="two">
+      <section>
+        <h2>Most cited within this library <small>citations from other papers held here</small></h2>
+        <ol class="rank" id="t-influential"></ol>
+      </section>
+      <section>
+        <h2>Papers that span the most fields</h2>
+        <ol class="rank" id="t-cross"></ol>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================= THEME SHEET ========================= -->
+  <main class="sheet" id="view-sheet" hidden>
+    <section>
+      <h2>1 · Typeface (pick one)</h2>
+      <div class="three" id="types"></div>
+    </section>
+
+    <section>
+      <h2>2 · Paper, ink, pigments</h2>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section>
+      <h2>3 · Six sizes</h2>
+      <div class="scale">
+        <div style="font-size:var(--t-page);font-weight:350;letter-spacing:-.022em;line-height:1.04">Page title <small>42 / 350 · once per page</small></div>
+        <div style="font-size:var(--t-head);font-weight:500">Section heading <small>22 / 500</small></div>
+        <div style="font-size:var(--t-entry);font-weight:500">Paper title in a list <small>19 / 500</small></div>
+        <div style="font-size:var(--t-body)">Body text, abstracts, form fields <small>17 / 400</small></div>
+        <div class="soft" style="font-size:var(--t-meta)">Authors · year · field <small>15 / 400</small></div>
+        <div class="soft hand" style="font-size:var(--t-note)">A note in the margin <small>13.5 italic · smallest allowed</small></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>4 · Controls</h2>
+      <div class="controls">
+        <button class="btn primary" type="button">Save to collection</button>
+        <button class="btn" type="button">Find the bridge</button>
+        <button class="btn" type="button" disabled>Nothing to undo</button>
+        <a href="#">A plain link</a>
+        <input class="field" style="width:240px" placeholder="Name this collection" aria-label="Example field" />
+        <span>A <mark>highlighted</mark> match</span>
+        <span class="tag" style="--dot:var(--malachite)">Open access</span>
+        <span class="tag">Computer Science</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>5 · A paper, long-form</h2>
+      <article class="reading">
+        <h3 id="r-title">…</h3>
+        <p class="by" id="r-by"></p>
+        <p id="r-abstract"></p>
+        <p class="note">My note: reread section 3 before the reading group. Compare with the highway-network paper.</p>
+      </article>
+    </section>
+
+    <section>
+      <h2>6 · Loading, nothing found, something broke</h2>
+      <div class="three">
+        <div class="message"><b>Loading papers…</b>The list stays in place and dims until the new one arrives.</div>
+        <div class="message"><b>No papers match.</b>Try fewer words, another field, or a wider range of years.<br /><button class="btn" type="button">Clear filters</button></div>
+        <div class="message error"><b>Couldn't load papers.</b>The server did not answer. Your search is kept.<br /><button class="btn" type="button">Try again</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<aside class="proto-bar" aria-label="Prototype controls">
+  <span>view</span>
+  <button data-set="view" data-v="home" aria-pressed="true">Papers</button>
+  <button data-set="view" data-v="trends" aria-pressed="false">Trends</button>
+  <button data-set="view" data-v="sheet" aria-pressed="false">Theme sheet</button>
+  <span>type</span>
+  <button data-set="type" data-v="a" aria-pressed="true">A Newsreader</button>
+  <button data-set="type" data-v="b" aria-pressed="false">B Fraunces</button>
+  <button data-set="type" data-v="c" aria-pressed="false">C Literata</button>
+  <span>paper</span>
+  <button data-set="paper" data-v="xuan" aria-pressed="true">宣纸 xuan</button>
+  <button data-set="paper" data-v="plain" aria-pressed="false">素纸 plain</button>
+</aside>
+
+<script>
+const API = "http://127.0.0.1:8000";
+const PAGE = 30;
+const Y0 = 1965, Y1 = 2025;            // the years the landscape covers
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const SHORT = {
+  "Biochemistry, Genetics and Molecular Biology": "Biochemistry & Genetics",
+  "Economics, Econometrics and Finance": "Economics & Finance",
+  "Business, Management and Accounting": "Business & Management",
+};
+const short = (f) => SHORT[f] || f;
+
+// The address bar is the state: a search can be bookmarked, shared, and survives reload.
+const url = new URLSearchParams(location.search);
+const state = { q: url.get("q") || "", field: url.get("field") || "", from: url.get("from") || "", to: url.get("to") || "", min: url.get("min") || "", offset: 0, seq: 0 };
+const land = { series: [], fields: [], total: [], top: null, hover: "", X: null, inv: null };
+
+const getJSON = async (path) => {
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error(`${r.status} on ${path}`);
+  return r.json();
+};
+
+const hour = new Date().getHours();
+$("#when").textContent = hour < 5 || hour >= 18 ? "tonight?" : hour < 12 ? "this morning?" : "this afternoon?";
+
+/* ---------------------------------------------------------------
+   The ledger
+   --------------------------------------------------------------- */
+// Highlighter over the words searched for. Splits the raw title so nothing
+// unescaped ever reaches innerHTML.
+function marked(title, q) {
+  const words = q.trim().split(/\s+/).filter((w) => w.length > 2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return esc(title);
+  return title.split(new RegExp(`(${words.join("|")})`, "gi")).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join("");
+}
+
+function entry(p, n) {
+  const authors = p.authors || [];
+  const who = authors.slice(0, 4).join(", ") + (authors.length > 4 ? `, and ${authors.length - 4} more` : "");
+  const field = (p.fields || [])[0];
+  const meta = [who, field && short(field)].filter(Boolean).map(esc).join(" · ");
+  const year = p.publication_year || "";
+  return `<li><a class="entry" href="/paper/${encodeURIComponent(p.paper_id)}">
+    <span class="no">${n}</span>
+    <span><span class="title">${marked(p.title || "Untitled paper", state.q)}</span><span class="meta">${meta}<span class="y">${year && ` · ${year}`}</span></span></span>
+    <span class="year">${year}</span>
+    <span class="cited" data-c="${Number(p.cited_by_count) || 0}">${fmt(p.cited_by_count)}<i></i></span>
+  </a></li>`;
+}
+
+// Every stroke is measured against the most-cited paper currently on the page.
+function inkStrokes() {
+  const cells = [...document.querySelectorAll(".cited")];
+  const max = Math.max(1, ...cells.map((c) => Number(c.dataset.c)));
+  for (const c of cells) c.style.setProperty("--w", Math.sqrt(Number(c.dataset.c) / max).toFixed(3));
+}
+
+const FILTERS = ["q", "field", "from", "to", "min"];
+const filtered = () => FILTERS.some((k) => state[k]);
+
+function syncControls(push = false) {
+  $("#q").value = state.q; $("#from").value = state.from; $("#to").value = state.to; $("#min").value = state.min;
+  for (const b of $("#fields").children) b.setAttribute("aria-pressed", String(b.dataset.field === state.field));
+  $("#clear").hidden = !filtered();
+  const next = new URLSearchParams();
+  for (const k of FILTERS) if (state[k]) next.set(k, state[k]);
+  const target = next.size ? `?${next}` : location.pathname;
+  if (target !== (location.search || location.pathname)) history[push ? "pushState" : "replaceState"](null, "", target);
+  drawSelection(); paintLit(); readout();
+}
+
+// push = this was a deliberate step (a filter chosen, a suggestion taken), so Back should undo it
+async function load(append = false, push = false) {
+  const seq = ++state.seq;
+  if (!append) state.offset = 0;
+  syncControls(push);
+
+  // Catch the one mistake the year fields allow before asking the server.
+  const backwards = Boolean(state.from && state.to && Number(state.from) > Number(state.to));
+  $("#years").classList.toggle("bad", backwards);
+  $("#land-read").classList.toggle("bad", backwards);
+  if (backwards) { $("#land-read").textContent = `${state.from} is after ${state.to}. Swap the two years.`; return; }
+
+  const params = new URLSearchParams({ limit: PAGE, offset: state.offset });
+  if (state.q) params.set("q", state.q);
+  if (state.field) params.set("field", state.field);
+  if (state.from) params.set("year_from", state.from);
+  if (state.to) params.set("year_to", state.to);
+  if (state.min) params.set("min_citations", state.min);
+
+  const ledger = $("#ledger");
+  ledger.setAttribute("aria-busy", "true");
+  try {
+    const data = await getJSON(`/papers?${params}`);
+    if (seq !== state.seq) return; // a newer search already answered
+    const rows = data.items.map((p, i) => entry(p, state.offset + i + 1)).join("");
+    if (append) ledger.insertAdjacentHTML("beforeend", rows);
+    else ledger.innerHTML = rows || `<li class="message"><b>No papers match.</b>Try fewer words, another field, or a wider range of years.<br><button class="btn" type="button" data-do="clear">Clear filters</button></li>`;
+    state.offset += data.items.length;
+    inkStrokes();
+
+    const what = state.q ? ` for “${state.q}”` : "";
+    const where = state.field ? ` in ${short(state.field)}` : "";
+    const when = state.from || state.to ? `, ${state.from || "earliest"}–${state.to || "latest"}` : "";
+    const atleast = state.min ? `, cited ${fmt(state.min)}+ times` : "";
+    const order = data.total ? ` · ${state.q ? "best match first" : "most cited first"}` : "";
+    $("#tally").textContent = `${fmt(data.total)} ${data.total === 1 ? "paper" : "papers"}${what}${where}${when}${atleast}${order}`;
+    const left = data.total - state.offset;
+    $("#more").hidden = left <= 0;
+    $("#more-btn").textContent = `Show ${Math.min(PAGE, left)} more`;
+    $("#more-count").textContent = `${fmt(state.offset)} of ${fmt(data.total)} shown`;
+  } catch (err) {
+    if (seq !== state.seq) return;
+    ledger.innerHTML = `<li class="message error"><b>Couldn't load papers.</b>The server did not answer. Your search is kept.<br><button class="btn" type="button" data-do="retry">Try again</button></li>`;
+    $("#tally").textContent = "Not loaded";
+    $("#more").hidden = true;
+    console.error(err);
+  } finally {
+    if (seq === state.seq) ledger.setAttribute("aria-busy", "false");
+  }
+}
+
+function clearFilters() { for (const k of FILTERS) state[k] = ""; load(false, true); }
+
+/* ---------------------------------------------------------------
+   The landscape: one mountain range per field, papers per year.
+   The biggest field stands farthest back in the palest ink; smaller
+   fields come forward in darker ink. Heights share one square-root scale.
+   --------------------------------------------------------------- */
+// A smooth line through the points (Catmull-Rom, written as cubic Béziers).
+function curve(pts) {
+  const r = (v) => Math.round(v * 10) / 10;
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    d += `C${r(p1[0] + (p2[0] - p0[0]) / 6)},${r(p1[1] + (p2[1] - p0[1]) / 6)} ${r(p2[0] - (p3[0] - p1[0]) / 6)},${r(p2[1] - (p3[1] - p1[1]) / 6)} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+function drawLandscape() {
+  const svg = $("#land");
+  const { width: W, height: H } = svg.getBoundingClientRect();
+  if (!W || !land.series.length) return;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+  const css = getComputedStyle(document.documentElement);
+  const far = css.getPropertyValue("--ink-far").split(",").map(Number), near = [34, 29, 25];
+  const n = land.series.length, AXIS = 26;
+  const STEP = Math.min(12, (H * 0.34) / n);         // how far each nearer range sits below the one behind it
+  const front = H - AXIS - 12, back = front - (n - 1) * STEP;
+  const AMP = back - 34;                             // the tallest peak leaves room for the sun and its caption
+  const X = (yr) => 6 + ((yr - Y0) / (Y1 - Y0)) * (W - 12);
+  land.X = X;
+  land.inv = (px) => Math.min(Y1, Math.max(Y0, Math.round(Y0 + ((px - 6) / (W - 12)) * (Y1 - Y0))));
+  const peak = Math.max(1, ...land.series.flatMap((s) => s.smooth));
+  const r = (v) => Math.round(v * 10) / 10;
+
+  // Mist: the ranges come out of bare paper on the left, where the early years are nearly empty.
+  let defs = `<linearGradient id="mistL"><stop offset="0" stop-color="#000"/><stop offset=".2" stop-color="#fff"/><stop offset=".99" stop-color="#fff"/><stop offset="1" stop-color="#777"/></linearGradient>
+    <mask id="mist" maskUnits="userSpaceOnUse" x="0" y="-30" width="${W}" height="${H + 30}"><rect x="0" y="-30" width="${W}" height="${H + 30}" fill="url(#mistL)"/></mask>`;
+  let ranges = "", labels = "", backLine = [];
+  land.series.forEach((s, k) => {
+    const t = n > 1 ? k / (n - 1) : 1;               // 0 = farthest, 1 = nearest
+    const base = back + k * STEP;
+    const pts = s.smooth.map((v, i) => [r(X(Y0 + i)), r(base - Math.pow(v / peak, 0.45) * AMP)]);
+    if (k === 0) backLine = pts;
+    const summit = pts.reduce((m, q) => (q[1] < m[1] ? q : m));
+    const line = curve(pts);
+    const area = `${line}L${pts.at(-1)[0]},${H}L${pts[0][0]},${H}Z`;
+    const rgb = far.map((c, i) => Math.round(c + (near[i] - c) * t)).join(",");
+    const a = 0.32 + 0.34 * t;
+    // Ink is laid along the ridge and bleeds downward: a long way on the far mountain,
+    // a short way on the near hills, so bare paper shows between ranges as mist.
+    const reach = STEP * 1.05 + (1 - t) * (1 - t) * 64, bw = r(reach * 2), blur = r(reach / 3);
+    defs += `<clipPath id="c${k}"><path d="${area}"/></clipPath><filter id="b${k}" filterUnits="userSpaceOnUse" x="-20" y="-80" width="${W + 40}" height="${H + 160}"><feGaussianBlur stdDeviation="0 ${blur}"/></filter>`;
+    ranges += `<g class="range" data-field="${esc(s.name)}" data-members="${esc((s.members || []).join("|"))}"><g clip-path="url(#c${k})">
+        <path class="band" d="${line}" stroke="rgb(${rgb})" stroke-opacity="${a}" stroke-width="${bw}" filter="url(#b${k})"/>
+        <path class="band deep" d="${line}" stroke="rgb(${near})" stroke-opacity=".8" stroke-width="${Math.max(bw, 40)}" filter="url(#b${k})"/>
+      </g><path class="edge" d="${line}" stroke="rgb(${rgb})" stroke-opacity="${Math.min(1, a + 0.3)}"/></g>`;
+    const lx = Math.min(W - 80, Math.max(80, summit[0]));
+    labels += `<text class="range-label" data-field="${esc(s.name)}" data-members="${esc((s.members || []).join("|"))}" x="${lx}" y="${Math.max(14, summit[1] - 10)}" text-anchor="middle">${esc(s.label || short(s.name))}</text>`;
+  });
+
+  // The sun rises behind the far range in the year of the most-cited paper.
+  let sun = "";
+  const topYear = land.top?.publication_year;
+  if (topYear >= Y0 && topYear <= Y1) {
+    const [sx, ridge] = backLine[topYear - Y0];
+    const sunR = Math.max(9, Math.round(H * 0.058));
+    const sy = Math.max(sunR + 16, ridge - 3);
+    const tx = Math.min(W - 96, Math.max(96, sx));
+    sun = `<circle class="sun" cx="${sx}" cy="${sy}" r="${sunR}" filter="url(#rough)"/>
+      <a href="/paper/${encodeURIComponent(land.top.paper_id)}"><title>${esc(land.top.title)}</title><text class="sun-label" x="${tx}" y="${sy - sunR - 8}" text-anchor="middle">${topYear}, the most cited paper</text></a>`;
+  }
+
+  const ground = H - AXIS + 5.5;
+  let axis = `<line x1="0" x2="${W}" y1="${ground}" y2="${ground}"/>`;
+  for (let y = Math.ceil(Y0 / 10) * 10; y <= Y1; y += 10) {
+    axis += `<line x1="${r(X(y))}" x2="${r(X(y))}" y1="${ground}" y2="${ground + 4.5}"/><text x="${r(X(y))}" y="${H - 1}" text-anchor="middle">${y}</text>`;
+  }
+
+  svg.innerHTML = `<defs>${defs}</defs>${sun}<g mask="url(#mist)"><g filter="url(#brush)">${ranges}</g></g><g>${labels}</g><g class="axis">${axis}</g><g class="sel" id="sel"></g><line id="hair" y1="8" y2="${ground}"/>`;
+  drawSelection();
+  paintLit();
+}
+
+// The chosen years stay in ink; mist is laid over everything outside them.
+function drawSelection(lo = state.from, hi = state.to) {
+  const g = $("#sel");
+  if (!g || !land.X) return;
+  if (!lo && !hi) { g.innerHTML = ""; return; }
+  const { width: W, height: H } = $("#land").getBoundingClientRect();
+  const a = Math.max(Y0, Number(lo) || Y0), b = Math.min(Y1, Number(hi) || Y1);
+  const x1 = land.X(a), x2 = land.X(b), bottom = H - 26 + 5;
+  g.innerHTML = `<rect x="0" y="0" width="${Math.max(0, x1)}" height="${bottom}"/><rect x="${x2}" y="0" width="${Math.max(0, W - x2)}" height="${bottom}"/>
+    <line x1="${x1}" x2="${x1}" y1="14" y2="${bottom}"/><line x1="${x2}" x2="${x2}" y1="14" y2="${bottom}"/>
+    <text x="${x1}" y="11" text-anchor="${x2 - x1 < 70 ? "end" : "middle"}">${a}</text><text x="${x2}" y="11" text-anchor="${x2 - x1 < 70 ? "start" : "middle"}">${b}</text>`;
+}
+
+// Ink in the range the reader is pointing at in the index, or has filtered to.
+function paintLit() {
+  const svg = $("#land"), lit = land.hover || state.field;
+  let any = false;
+  for (const el of svg.querySelectorAll("[data-field]")) {
+    const on = Boolean(lit) && (el.dataset.field === lit || el.dataset.members.split("|").includes(lit));
+    el.classList.toggle("lit", on); any ||= on;
+  }
+  svg.classList.toggle("has-lit", any);
+}
+
+function readout(year) {
+  const el = $("#land-read");
+  if (!el) return;
+  if (year && land.total.length) {
+    const i = year - Y0, lit = land.hover || state.field, s = land.fields.find((x) => x.name === lit);
+    el.textContent = `${year} · ${fmt(land.total[i])} ${land.total[i] === 1 ? "paper" : "papers"}${s ? ` · ${fmt(s.raw[i])} in ${short(s.name)}` : ""}`;
+  } else if (state.from || state.to) el.textContent = `Showing ${state.from || "earliest"}–${state.to || "latest"}. Click the painting to clear.`;
+  else el.textContent = "Papers per year, one range per field. Drag to choose years.";
+}
+
+async function loadLandscape(fields, topPaper) {
+  try {
+    // Three at a time: the API's connection pool holds five, and a burst of thirteen exhausts it.
+    const all = await getJSON("/insights/trends"), per = [];
+    for (let i = 0; i < fields.length; i += 3) {
+      per.push(...(await Promise.all(fields.slice(i, i + 3).map((f) => getJSON(`/topics/fields/${encodeURIComponent(f.field_name)}`)))));
+    }
+    const years = Array.from({ length: Y1 - Y0 + 1 }, (_, i) => Y0 + i);
+    const byYear = (rows) => { const m = new Map(rows.map((x) => [x.year, x.paper_count])); return years.map((y) => m.get(y) || 0); };
+    const smooth = (c) => c.map((v, i) => ((c[i - 1] ?? v) + 2 * v + (c[i + 1] ?? v)) / 4);   // takes the single-year jitter off the ridges
+    land.total = byYear(all);
+    land.fields = fields.map((f, i) => ({ name: f.field_name, raw: byYear(per[i].trend) }));
+    // Eight ranges get a mountain each; the smaller fields share the nearest, darkest foothills.
+    const KEEP = 8, small = land.fields.slice(KEEP);
+    land.series = land.fields.slice(0, KEEP).map((f) => ({ name: f.name, smooth: smooth(f.raw) }));
+    if (small.length) land.series.push({ name: "", label: "Smaller fields", members: small.map((f) => f.name), smooth: smooth(years.map((_, i) => small.reduce((sum, f) => sum + f.raw[i], 0))) });
+    land.top = topPaper;
+    drawLandscape();
+    readout();
+  } catch (err) { console.error(err); $("#scroll").hidden = true; }   // the page works without the painting
+}
+
+async function loadFrame() {
+  try {
+    const [stats, fields, top] = await Promise.all([getJSON("/insights/stats"), getJSON("/insights/fields"), getJSON("/papers?limit=1")]);
+    $("#n-papers").textContent = fmt(stats.papers_full);
+    $("#n-cites").textContent = fmt(stats.citations);
+    $("#fields").innerHTML =
+      `<button type="button" data-field=""><span>All fields</span><small>${fmt(stats.papers_full)}</small></button>` +
+      fields.map((f) => `<button type="button" data-field="${esc(f.field_name)}" title="${esc(f.field_name)}"><span>${esc(short(f.field_name))}</span><small>${fmt(f.paper_count)}</small></button>`).join("");
+    syncControls();
+    loadLandscape(fields, top.items[0]);
+  } catch (err) { console.error(err); }
+}
+
+/* ---------------------------------------------------------------
+   Interactions
+   --------------------------------------------------------------- */
+let typing;
+$("#q").addEventListener("input", (e) => {
+  clearTimeout(typing);
+  typing = setTimeout(() => { state.q = e.target.value.trim(); load(); }, 250);
+});
+$("#search-form").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(typing); state.q = $("#q").value.trim(); load(); });
+for (const id of ["from", "to"]) {
+  $("#" + id).addEventListener("change", (e) => { if (e.target.checkValidity()) { state[id] = e.target.value; load(false, true); } });
+}
+$("#min").addEventListener("change", (e) => { if (e.target.checkValidity()) { state.min = e.target.value; load(false, true); } });
+$("#fields").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) { state.field = b.dataset.field; load(false, true); }
+});
+// pointing at a field in the index inks in its range
+for (const [on, off] of [["pointerover", "pointerleave"], ["focusin", "focusout"]]) {
+  $("#fields").addEventListener(on, (e) => { const b = e.target.closest("button"); if (b) { land.hover = b.dataset.field; paintLit(); } });
+  $("#fields").addEventListener(off, () => { land.hover = ""; paintLit(); });
+}
+$("#more-btn").addEventListener("click", () => load(true));
+$("#clear").addEventListener("click", clearFilters);
+$("#ledger").addEventListener("click", (e) => {
+  const act = e.target.closest("[data-do]")?.dataset.do;
+  if (act === "clear") clearFilters();
+  if (act === "retry") load();
+});
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-try]");
+  if (t) { state.q = t.dataset.try; load(false, true); }
+  const d = e.target.closest("[data-density]");
+  if (d) setDensity(d.dataset.density);
+});
+function setDensity(v) {
+  $("#ledger").classList.toggle("compact", v === "compact");
+  for (const b of document.querySelectorAll("[data-density]")) b.setAttribute("aria-pressed", String(b.dataset.density === v));
+  localStorage.setItem("rb-density", v);
+}
+setDensity(localStorage.getItem("rb-density") || "full");
+
+addEventListener("popstate", () => {
+  const u = new URLSearchParams(location.search);
+  for (const k of FILTERS) state[k] = u.get(k) || "";
+  load();
+});
+
+// "/" jumps to the search box, the convention on search-first sites
+document.addEventListener("keydown", (e) => {
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+    e.preventDefault(); $("#q").focus();
+  }
+});
+
+// dragging across the landscape picks a span of years
+const landEl = $("#land");
+let drag = null;
+const yearAt = (e) => land.inv(e.clientX - landEl.getBoundingClientRect().left);
+landEl.addEventListener("pointerdown", (e) => {
+  if (!land.inv || e.target.closest("a")) return;
+  drag = { from: yearAt(e), x: e.clientX };
+  landEl.setPointerCapture(e.pointerId);
+});
+landEl.addEventListener("pointermove", (e) => {
+  if (!land.inv) return;
+  const y = yearAt(e), hair = $("#hair");
+  if (drag && Math.abs(e.clientX - drag.x) > 4) {
+    const lo = Math.min(drag.from, y), hi = Math.max(drag.from, y);
+    drawSelection(lo, hi);
+    $("#land-read").textContent = `${lo}–${hi}`;
+    hair.style.opacity = 0;
+  } else {
+    hair.setAttribute("x1", land.X(y)); hair.setAttribute("x2", land.X(y)); hair.style.opacity = 0.5;
+    readout(y);
+  }
+});
+landEl.addEventListener("pointerup", (e) => {
+  if (!drag) return;
+  const y = yearAt(e), moved = Math.abs(e.clientX - drag.x) > 4;
+  const lo = Math.min(drag.from, y), hi = Math.max(drag.from, y);
+  drag = null;
+  if (moved) { state.from = String(lo); state.to = String(hi); load(false, true); }
+  else if (state.from || state.to) { state.from = state.to = ""; load(false, true); }
+});
+landEl.addEventListener("pointercancel", () => { drag = null; drawSelection(); });
+landEl.addEventListener("pointerleave", () => { if (!drag) { $("#hair").style.opacity = 0; readout(); } });
+new ResizeObserver(() => drawLandscape()).observe(landEl);
+
+/* ---------------------------------------------------------------
+   Trends: exact counts, plain marks, every value readable without hovering
+   --------------------------------------------------------------- */
+let trendsLoaded = false;
+async function loadTrends() {
+  if (trendsLoaded) return;
+  trendsLoaded = true;
+  try {
+    const [stats, fields, years] = await Promise.all([getJSON("/insights/stats"), getJSON("/insights/fields"), getJSON("/insights/trends")]);
+    const [influential, cross] = await Promise.all([getJSON("/insights/influential?limit=15"), getJSON("/insights/cross-field?limit=15")]);
+
+    $("#t-intro").innerHTML = `<b>${fmt(stats.papers_full)}</b> papers, <b>${fmt(stats.citations)}</b> citations between them, <b>${fmt(stats.authors)}</b> authors and <b>${fmt(stats.topics)}</b> topics. These are the exact numbers behind the landscape on the Papers page.`;
+
+    const top = Math.max(1, ...fields.map((f) => f.paper_count));
+    $("#t-fields").innerHTML = fields.map((f) => `<li title="${esc(f.field_name)}"><span>${esc(short(f.field_name))}</span><i style="--w:${(f.paper_count / top).toFixed(3)}"></i><b>${fmt(f.paper_count)}</b></li>`).join("");
+
+    const rows = years.filter((y) => y.year >= Y0 && y.year <= Y1), svg = $("#t-years");
+    const { width: W, height: H } = svg.getBoundingClientRect();
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const L = 34, B = 22, T = 8, max = Math.max(1, ...rows.map((y) => y.paper_count));
+    const tick = max > 400 ? 200 : max > 200 ? 100 : 50, step = (W - L) / (Y1 - Y0 + 1);
+    const yOf = (v) => T + (H - B - T) * (1 - v / max);
+    let out = "";
+    for (let v = 0; v <= max; v += tick) out += `<line class="grid" x1="${L}" x2="${W}" y1="${yOf(v)}" y2="${yOf(v)}"/><text x="${L - 8}" y="${yOf(v) + 4}" text-anchor="end">${v}</text>`;
+    for (const y of rows) out += `<rect class="bar" data-y="${y.year}" data-v="${y.paper_count}" x="${(L + (y.year - Y0) * step + 1).toFixed(1)}" width="${Math.max(1, step - 2).toFixed(1)}" y="${yOf(y.paper_count).toFixed(1)}" height="${(H - B - yOf(y.paper_count)).toFixed(1)}"><title>${y.year}: ${fmt(y.paper_count)} papers</title></rect>`;
+    for (let y = Math.ceil(Y0 / 10) * 10; y <= Y1; y += 10) out += `<text x="${(L + (y - Y0 + 0.5) * step).toFixed(1)}" y="${H - 4}" text-anchor="middle">${y}</text>`;
+    svg.innerHTML = out;
+    svg.addEventListener("pointermove", (e) => {
+      const year = Math.min(Y1, Math.max(Y0, Y0 + Math.floor((e.clientX - svg.getBoundingClientRect().left - L) / step)));
+      for (const bar of svg.querySelectorAll(".bar")) bar.classList.toggle("on", Number(bar.dataset.y) === year);
+      const hit = svg.querySelector(`.bar[data-y="${year}"]`);
+      $("#t-year-read").textContent = `${year} · ${fmt(hit ? hit.dataset.v : 0)} papers`;
+    });
+    svg.addEventListener("pointerleave", () => {
+      for (const bar of svg.querySelectorAll(".bar.on")) bar.classList.remove("on");
+      $("#t-year-read").textContent = "Point at a year to read its count.";
+    });
+
+    const rank = (p, i, meta, value) => `<li><a href="/paper/${encodeURIComponent(p.paper_id)}"><span class="n">${i + 1}</span><span class="t">${esc(p.title || "Untitled paper")}<span class="m">${meta}</span></span><span class="v">${value}</span></a></li>`;
+    $("#t-influential").innerHTML = influential.map((p, i) => rank(p, i, `${p.publication_year || ""} · cited by ${fmt(p.cited_by_count)} worldwide`, fmt(p.local_citation_count))).join("");
+    $("#t-cross").innerHTML = cross.map((p, i) => rank(p, i, (p.fields || []).map((f) => esc(short(f))).join(" · "), `${p.field_count} fields`)).join("");
+  } catch (err) { console.error(err); trendsLoaded = false; $("#t-intro").textContent = "Couldn't load the numbers. Is the server running?"; }
+}
+
+/* ---------------------------------------------------------------
+   Theme sheet
+   --------------------------------------------------------------- */
+const TYPES = [
+  { v: "a", who: "A · Newsreader: calm and literary, closest to the reference", fam: "'Newsreader'" },
+  { v: "b", who: "B · Fraunces: softer, a little more hand-cut", fam: "'Fraunces'" },
+  { v: "c", who: "C · Literata: sturdier, made for long reading", fam: "'Literata'" },
+];
+$("#types").innerHTML = TYPES.map((t) => `
+  <button type="button" class="type-card" data-set="type" data-v="${t.v}" aria-pressed="${t.v === "a"}" style="font-family:${t.fam},Georgia,serif">
+    <div class="who">${t.who}</div>
+    <div class="big">What are you reading <em>tonight?</em></div>
+    <div class="t">Gradient-based learning applied to document recognition</div>
+    <div class="m">Yann LeCun, Léon Bottou, Yoshua Bengio · 1998</div>
+    <div class="n">A note in the margin, in italic.</div>
+  </button>`).join("");
+
+const SWATCHES = [
+  ["--paper", "Paper", "the sheet itself"],
+  ["--ink", "Ink", "all text, the near mountains"],
+  ["--ink-soft", "Thin ink", "authors, years, fields"],
+  ["--ink-faint", "Pale ink", "hints, field borders"],
+  ["--cinnabar", "Cinnabar 朱砂", "seal, sun, you-are-here, primary action"],
+  ["--indigo", "Indigo 花青", "links, focus, your notes"],
+  ["--malachite", "Malachite 石绿", "open access, success"],
+  ["--highlight", "Gamboge 藤黄", "highlighter only"],
+];
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function paintSwatches() {
+  const probe = document.createElement("i");
+  document.body.append(probe);
+  const rgbOf = (token) => { probe.style.color = `var(${token})`; return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(Number); };
+  const paper = luminance(rgbOf("--paper"));
+  $("#swatches").innerHTML = SWATCHES.map(([token, name, role]) => {
+    const l = luminance(rgbOf(token));
+    const ratio = (Math.max(l, paper) + 0.05) / (Math.min(l, paper) + 0.05);
+    const contrast = token === "--paper" || token === "--highlight" ? "" : ` · ${ratio.toFixed(1)}:1 on bare paper`;
+    return `<div class="swatch"><i style="--c:var(${token})"></i><div><b>${name}</b>${role}${contrast}</div></div>`;
+  }).join("");
+  probe.remove();
+}
+
+async function loadReading() {
+  try {
+    const first = (await getJSON("/papers?limit=1")).items[0];
+    const p = await getJSON(`/papers/${encodeURIComponent(first.paper_id)}`);
+    $("#r-title").textContent = p.title;
+    $("#r-by").textContent = `${(p.authors || []).join(", ")} · ${p.publication_year} · cited by ${fmt(p.cited_by_count)}`;
+    $("#r-abstract").textContent = p.abstract || "";
+  } catch (err) { console.error(err); }
+}
+
+// ---- prototype controls
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-set]");
+  if (!b) return;
+  if (b.tagName === "A") e.preventDefault();
+  const { set, v } = b.dataset;
+  if (set === "view") {
+    for (const id of ["home", "trends", "sheet"]) $("#view-" + id).hidden = id !== v;
+    scrollTo(0, 0);
+    if (v === "trends") loadTrends();
+    if (v === "home") drawLandscape();
+  } else document.documentElement.dataset[set] = v;
+  for (const x of document.querySelectorAll(`[data-set="${set}"]`)) {
+    if (x.closest(".nav")) x.dataset.v === v ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current");
+    else if (x.tagName === "BUTTON") x.setAttribute("aria-pressed", String(x.dataset.v === v));
+  }
+  if (set === "paper") { paintSwatches(); drawLandscape(); }
+});
+
+loadFrame();
+load();
+loadReading();
+paintSwatches();
+</script>
+</body>
+</html>

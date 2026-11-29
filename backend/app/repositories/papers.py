@@ -1,6 +1,8 @@
 """Read queries for papers: search, detail, references, citing, and ego-graphs."""
 from __future__ import annotations
 
+import re
+
 from app.db import fetch_all, fetch_one
 from app.models import (
     AuthorOut,
@@ -13,6 +15,17 @@ from app.models import (
 )
 
 _SUMMARY_COLS = "p.paper_id, p.title, p.publication_year, p.cited_by_count, p.is_stub"
+
+
+def _boolean_query(q: str) -> str:
+    """Turn free text into a boolean full-text query with prefix matching.
+
+    Each token becomes a required prefix term (`+word*`) so partial words match as
+    the user types. Tokens shorter than the full-text minimum word length are left
+    out here and handled by a LIKE fallback in `search_papers`.
+    """
+    tokens = re.findall(r"[A-Za-z0-9]+", q)
+    return " ".join(f"+{token}*" for token in tokens if len(token) >= 3)
 
 
 def _authors_for(paper_ids: list[str], limit_per: int = 6) -> dict[str, list[str]]:
@@ -87,13 +100,20 @@ def search_papers(
     order = "p.cited_by_count DESC"
 
     if q:
-        select_relevance = (
-            ", MATCH(p.title, p.abstract) AGAINST (%s IN NATURAL LANGUAGE MODE) AS relevance"
-        )
-        select_params.append(q)
-        where.append("MATCH(p.title, p.abstract) AGAINST (%s IN NATURAL LANGUAGE MODE)")
-        where_params.append(q)
-        order = "relevance DESC, p.cited_by_count DESC"
+        boolean = _boolean_query(q)
+        if boolean:
+            select_relevance = (
+                ", MATCH(p.title, p.abstract) AGAINST (%s IN BOOLEAN MODE) AS relevance"
+            )
+            select_params.append(boolean)
+            where.append("MATCH(p.title, p.abstract) AGAINST (%s IN BOOLEAN MODE)")
+            where_params.append(boolean)
+            order = "relevance DESC, p.cited_by_count DESC"
+        else:
+            # Query too short to index (1-2 characters): fall back to a title match.
+            where.append("p.title LIKE %s")
+            where_params.append(f"%{q.strip()}%")
+            order = "p.cited_by_count DESC"
     if year_from is not None:
         where.append("p.publication_year >= %s")
         where_params.append(year_from)

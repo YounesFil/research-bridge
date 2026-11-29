@@ -76,6 +76,28 @@ cross-field bridges) change only when the data is re-imported, so they are serve
 from a small in-process TTL cache (`app/cache.py`). Per-user and per-entity reads
 are never cached.
 
+## Intelligence layer
+
+Three analytical features sit beside the core API:
+
+- **Semantic discovery** (`backend/semantic/`). TF-IDF over each paper's title and
+  abstract is reduced with truncated SVD to 128-dimensional LSA embeddings, stored as
+  a numpy artifact. Cosine similarity over those vectors powers "similar by content";
+  KMeans clusters and a t-SNE projection (stored in `paper_map`) drive the interactive
+  research map.
+- **Graph intelligence** (`backend/graphml/`). PageRank over the citation graph
+  (stored in `paper_pagerank`) gives an influence ranking that flows through the
+  network rather than counting citations directly. Suggested citations use Adamic-Adar
+  link prediction over the undirected citation graph: for a paper it scores the
+  neighbours-of-neighbours it does not already cite by the connections they share.
+- **Enrichment** (`backend/ingestion/enrich.py`). A second OpenAlex pass adds
+  open-access and PDF links, venue, per-year citation history
+  (`paper_citation_history`), and author affiliations.
+
+The embeddings, clusters, and PageRank are rebuilt by scripts (`python -m
+semantic.build`, `python -m graphml.build`) and the enrichment by `python -m
+ingestion.enrich`; see the setup guide.
+
 ## Frontend
 
 React with Vite, React Router, and TanStack Query, which gives every page caching

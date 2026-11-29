@@ -159,3 +159,25 @@ export const useReadingPath = (paperId, maxPapers = 10, enabled = true) =>
     queryFn: () => api.readingPath(paperId, maxPapers),
     enabled: enabled && !!paperId,
   });
+
+// --- discover (semantic) & graph intelligence ---
+export const useSimilar = (id, limit = 10) =>
+  useQuery({ queryKey: ["similar", id, limit], queryFn: () => api.similar(id, limit), enabled: !!id });
+export const useResearchMap = (params) =>
+  useQuery({
+    queryKey: ["map", params],
+    queryFn: () => api.researchMap(params),
+    placeholderData: (prev) => prev,
+  });
+export const useSuggestedCitations = (id, limit = 10) =>
+  useQuery({
+    queryKey: ["suggested", id, limit],
+    queryFn: () => api.suggestedCitations(id, limit),
+    enabled: !!id,
+  });
+export const usePagerankInfluential = (limit = 20) =>
+  useQuery({ queryKey: ["pagerank", limit], queryFn: () => api.pagerankInfluential(limit) });
+export const usePaperLinks = (id) =>
+  useQuery({ queryKey: ["links", id], queryFn: () => api.paperLinks(id), enabled: !!id });
+export const useCitationHistory = (id) =>
+  useQuery({ queryKey: ["cithist", id], queryFn: () => api.citationHistory(id), enabled: !!id });

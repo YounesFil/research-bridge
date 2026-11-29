@@ -213,6 +213,9 @@ details.dropdown > summary::-webkit-details-marker { display: none; }
 .author-link { color: var(--text-dim); transition: color 0.15s; }
 .author-link:hover { color: var(--accent); }
 
+.link-ext { color: var(--text-dim); transition: color 0.15s; }
+.link-ext:hover { color: var(--accent); text-decoration: underline; }
+
 /* ---------- relatedness score bar ---------- */
 .score-track { height: 4px; width: 100%; background: var(--surface-3); border-radius: var(--radius-pill); overflow: hidden; }
 .score-fill { height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--accent), var(--accent-2)); }

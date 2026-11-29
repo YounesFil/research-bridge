@@ -73,6 +73,20 @@ mysqldump -u rb_app -p research_bridge > research_bridge_dump.sql
 mysql -u rb_app -p research_bridge < research_bridge_dump.sql
 ```
 
+## 3b. Intelligence layer
+
+After the core data is imported, build the derived intelligence data. From `backend/`:
+
+```bash
+python -m ingestion.enrich      # open-access links, citation history, author affiliations
+python -m semantic.build        # abstract embeddings, clusters, and the research map
+python -m graphml.build         # PageRank influence over the citation graph
+```
+
+These apply the migrations in `db/` (`enrichment.sql`, `semantic.sql`, `graph.sql`)
+automatically. `enrich` calls the OpenAlex API, so it needs a network connection; the
+other two run locally. Re-run them after importing more data.
+
 ## 4. Frontend
 
 ```bash

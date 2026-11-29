@@ -104,8 +104,7 @@ function buildStylesheet(directed) {
 const LAYOUT = {
   name: "fcose",
   quality: "default",
-  animate: true,
-  animationDuration: 450,
+  animate: false,
   nodeRepulsion: 7000,
   idealEdgeLength: 95,
   padding: 28,
@@ -134,14 +133,19 @@ export default function CitationGraph({ data, height = 460, onNodeTap, selectedI
     });
     // Fit once the layout settles, and keep the graph fitted when the container
     // is resized (the element can mount before it has its final dimensions).
-    cy.one("layoutstop", () => cy.fit(undefined, 30));
-    const observer = new ResizeObserver(() => {
+    const refit = () => {
       cy.resize();
       cy.fit(undefined, 30);
-    });
+    };
+    cy.one("layoutstop", refit);
+    const observer = new ResizeObserver(refit);
     observer.observe(containerRef.current);
+    // Safety net: container size can settle a frame or two after mount
+    // (lazy-loaded route, card still laying out), so refit once more shortly after.
+    const settle = setTimeout(refit, 250);
     cyRef.current = cy;
     return () => {
+      clearTimeout(settle);
       observer.disconnect();
       cy.destroy();
     };

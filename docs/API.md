@@ -23,6 +23,8 @@ items[]}`.
 | GET | `/papers/{id}/references` | Papers this one cites |
 | GET | `/papers/{id}/citations` | Papers that cite this one |
 | GET | `/papers/{id}/graph` | Ego citation graph (`limit_each`) |
+| GET | `/papers/{id}/citation-history` | Citations per year |
+| GET | `/papers/{id}/links` | Open-access URL, PDF, venue, DOI |
 
 ## Authors
 
@@ -56,6 +58,15 @@ items[]}`.
 | GET | `/recommend/paper/{id}` | Related papers, each with a blended `score` and a `reasons` breakdown |
 | GET | `/recommend/collection/{id}` | Recommendations aggregated across a collection's papers |
 | GET | `/recommend/reading-path` | `paper_id`, `max_papers`. An ordered reading sequence from foundational work to the target |
+
+## Discovery and graph intelligence
+
+| Method | Path | Notes |
+|--------|------|-------|
+| GET | `/discover/similar/{id}` | Papers with the closest abstract (LSA cosine similarity) |
+| GET | `/discover/map` | 2D coordinates + cluster for every embedded paper (`limit`, `field`) |
+| GET | `/graph/suggested-citations/{id}` | Link-prediction suggestions (Adamic-Adar over the citation graph) |
+| GET | `/graph/influential` | Papers ranked by PageRank over the citation graph |
 
 ## Collections and notes
 

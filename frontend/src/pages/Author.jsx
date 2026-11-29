@@ -1,5 +1,5 @@
 import { useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, ExternalLink, Network, Users } from "lucide-react";
+import { ArrowLeft, Network, Users } from "lucide-react";
 
 import {
   useAuthor,
@@ -9,6 +9,7 @@ import {
 import CitationGraph from "../components/CitationGraph.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { fieldColor, formatNumber } from "../lib/fields";
+import { openAlexUrl, scholarAuthorUrl } from "../lib/links";
 
 function Stat({ value, label }) {
   return (
@@ -121,11 +122,13 @@ export default function Author() {
             <div className="avatar lg">{(a.name || "?").trim().charAt(0).toUpperCase()}</div>
             <div className="stack gap-2 grow">
               <h1 className="serif" style={{ fontSize: 27, lineHeight: 1.15 }}>{a.name}</h1>
-              {orcid && (
-                <a href={orcid} target="_blank" rel="noreferrer" className="row gap-2 faint" style={{ fontSize: 13, width: "fit-content" }}>
-                  <ExternalLink size={13} /> ORCID
-                </a>
-              )}
+              <div className="row gap-3 wrap" style={{ fontSize: 12.5 }}>
+                {orcid && (
+                  <a href={orcid} target="_blank" rel="noreferrer" className="link-ext">ORCID</a>
+                )}
+                <a href={scholarAuthorUrl(a.name)} target="_blank" rel="noreferrer" className="link-ext">Google Scholar</a>
+                <a href={openAlexUrl(a.author_id)} target="_blank" rel="noreferrer" className="link-ext">OpenAlex</a>
+              </div>
             </div>
           </div>
           {a.fields?.length > 0 && (

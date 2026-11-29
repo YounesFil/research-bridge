@@ -9,6 +9,9 @@ from app.routers import (
     authors,
     bridge,
     collections,
+    discover,
+    enrichment,
+    graph_ml,
     insights,
     notes,
     papers,
@@ -35,6 +38,9 @@ app.include_router(authors.router)
 app.include_router(topics.router)
 app.include_router(bridge.router)
 app.include_router(recommend.router)
+app.include_router(discover.router)
+app.include_router(graph_ml.router)
+app.include_router(enrichment.router)
 app.include_router(collections.router)
 app.include_router(notes.router)
 app.include_router(insights.router)

@@ -7,15 +7,18 @@ import {
   Calendar,
   Check,
   ExternalLink,
+  FileText,
   Network,
   Pencil,
   Plus,
   Quote,
   Route as RouteIcon,
   Trash2,
+  TrendingUp,
 } from "lucide-react";
 
 import {
+  useCitationHistory,
   useCitations,
   useCollectionMutations,
   useCollections,
@@ -23,12 +26,17 @@ import {
   useNotesForPaper,
   usePaper,
   usePaperGraph,
+  usePaperLinks,
   useReferences,
 } from "../api/hooks";
 import CitationGraph from "../components/CitationGraph.jsx";
+import MiniTrend from "../components/MiniTrend.jsx";
 import RelatedPapers from "../components/RelatedPapers.jsx";
+import SimilarPapers from "../components/SimilarPapers.jsx";
+import SuggestedCitations from "../components/SuggestedCitations.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { fieldColor, formatNumber } from "../lib/fields";
+import { openAlexUrl, scholarPaperUrl, semanticScholarUrl } from "../lib/links";
 
 function SaveToCollection({ paperId }) {
   const collections = useCollections();
@@ -220,6 +228,8 @@ export default function Paper() {
   const paper = usePaper(id);
   const references = useReferences(id);
   const citing = useCitations(id);
+  const links = usePaperLinks(id);
+  const history = useCitationHistory(id);
 
   if (paper.isLoading)
     return (
@@ -263,6 +273,9 @@ export default function Paper() {
             <span className="row gap-2 faint">
               <Network size={14} /> {p.reference_count} references &middot; {p.local_citation_count} cited-by here
             </span>
+            {links.data?.venue && (
+              <span className="row gap-2 faint"><BookOpen size={14} /> {links.data.venue}</span>
+            )}
           </div>
           {p.topics?.length > 0 && (
             <div className="row gap-2 wrap">
@@ -281,22 +294,52 @@ export default function Paper() {
             <Link to={`/graph?seed=${p.paper_id}`} className="btn"><Network size={15} /> Open in graph</Link>
             <Link to="/bridge" className="btn"><RouteIcon size={15} /> Bridge from here</Link>
             <Link to={`/reading-path?paper=${p.paper_id}`} className="btn"><BookOpen size={15} /> Reading path</Link>
+            {(links.data?.pdf_url || links.data?.oa_url) && (
+              <a
+                href={links.data.pdf_url || links.data.oa_url}
+                target="_blank"
+                rel="noreferrer"
+                className="btn primary"
+              >
+                <FileText size={15} /> Read{links.data.is_oa ? " (open access)" : ""}
+              </a>
+            )}
             {p.doi && (
               <a href={`https://doi.org/${p.doi}`} target="_blank" rel="noreferrer" className="btn ghost">
                 <ExternalLink size={15} /> View DOI
               </a>
             )}
           </div>
+          <div className="row gap-3 wrap faint" style={{ fontSize: 12.5 }}>
+            <span>Find it on</span>
+            <a href={scholarPaperUrl(p.title)} target="_blank" rel="noreferrer" className="link-ext">Google Scholar</a>
+            <span>&middot;</span>
+            <a href={semanticScholarUrl(p.title)} target="_blank" rel="noreferrer" className="link-ext">Semantic Scholar</a>
+            <span>&middot;</span>
+            <a href={openAlexUrl(p.paper_id)} target="_blank" rel="noreferrer" className="link-ext">OpenAlex</a>
+          </div>
         </div>
 
         <PaperGraphCard id={p.paper_id} />
+
+        {(history.data?.length || 0) >= 2 && (
+          <div className="card stack gap-3">
+            <div className="section-title row gap-2"><TrendingUp size={14} /> Citations over time</div>
+            <MiniTrend data={history.data} dataKey="cited_by_count" unit="citations" height={200} since={1900} />
+          </div>
+        )}
 
         <div className="grid grid-2">
           <PaperMiniList title="References" sub="papers this one cites" query={references} />
           <PaperMiniList title="Cited by" sub="papers that cite this, in our data" query={citing} />
         </div>
 
-        <RelatedPapers paperId={p.paper_id} />
+        <div className="grid grid-2">
+          <RelatedPapers paperId={p.paper_id} />
+          <SimilarPapers paperId={p.paper_id} />
+        </div>
+
+        <SuggestedCitations paperId={p.paper_id} />
 
         <NotesCard paperId={p.paper_id} />
       </div>

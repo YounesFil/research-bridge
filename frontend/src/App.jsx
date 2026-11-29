@@ -12,6 +12,7 @@ const Paper = lazy(() => import("./pages/Paper.jsx"));
 const GraphExplorer = lazy(() => import("./pages/GraphExplorer.jsx"));
 const Bridge = lazy(() => import("./pages/Bridge.jsx"));
 const ReadingPath = lazy(() => import("./pages/ReadingPath.jsx"));
+const ResearchMap = lazy(() => import("./pages/ResearchMap.jsx"));
 const Authors = lazy(() => import("./pages/Authors.jsx"));
 const Author = lazy(() => import("./pages/Author.jsx"));
 const Topics = lazy(() => import("./pages/Topics.jsx"));
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/graph" element={<GraphExplorer />} />
           <Route path="/bridge" element={<Bridge />} />
           <Route path="/reading-path" element={<ReadingPath />} />
+          <Route path="/map" element={<ResearchMap />} />
           <Route path="/authors" element={<Authors />} />
           <Route path="/author/:id" element={<Author />} />
           <Route path="/topics" element={<Topics />} />

@@ -14,12 +14,29 @@ WORK_FIELDS = (
     "authorships,topics,referenced_works,abstract_inverted_index"
 )
 
+# Fields needed for the enrichment pass (open-access links, venue, per-year
+# citation history, and author affiliations). Kept separate from WORK_FIELDS so
+# the seed importer's responses stay small.
+ENRICH_FIELDS = (
+    "id,open_access,primary_location,best_oa_location,counts_by_year,authorships"
+)
+
 
 def short_id(url: str | None) -> str | None:
     """Reduce an OpenAlex (or ORCID) URL to its trailing identifier."""
     if not url:
         return None
     return url.rsplit("/", 1)[-1]
+
+
+def _clip(value: str | None, max_len: int) -> str | None:
+    """Trim a string to fit a column width, or return None for empty input."""
+    if not value:
+        return None
+    value = value.strip()
+    if not value:
+        return None
+    return value[:max_len]
 
 
 def reconstruct_abstract(inverted_index: dict | None) -> str | None:
@@ -69,11 +86,23 @@ class OpenAlexClient:
         return params
 
     def _get(self, path: str, params: dict) -> dict:
-        last_error: httpx.HTTPStatusError | None = None
-        for attempt in range(4):
-            resp = self._client.get(path, params=self._params(params))
-            if resp.status_code == 429:
-                time.sleep(2.0 * (attempt + 1))
+        last_error: Exception | None = None
+        for attempt in range(5):
+            try:
+                resp = self._client.get(path, params=self._params(params))
+            except httpx.TransportError as err:
+                # Connection reset, timeout, DNS blip: back off and retry.
+                last_error = err
+                time.sleep(min(2.0 * (attempt + 1), 10.0))
+                continue
+            if resp.status_code == 429 or 500 <= resp.status_code < 600:
+                # Rate limited or a transient server error: back off and retry.
+                last_error = httpx.HTTPStatusError(
+                    f"OpenAlex returned {resp.status_code}",
+                    request=resp.request,
+                    response=resp,
+                )
+                time.sleep(min(2.0 * (attempt + 1), 10.0))
                 continue
             try:
                 resp.raise_for_status()
@@ -83,7 +112,7 @@ class OpenAlexClient:
             return resp.json()
         if last_error is not None:
             raise last_error
-        raise RuntimeError("OpenAlex request failed after repeated rate limiting")
+        raise RuntimeError("OpenAlex request failed after repeated retries")
 
     def search_works(
         self, query: str, limit: int = 25, sort: str = "cited_by_count:desc"
@@ -96,8 +125,16 @@ class OpenAlexClient:
         )
         return data.get("results", [])[:limit]
 
-    def fetch_works_by_ids(self, ids: list[str], batch_size: int = 50) -> Iterator[dict]:
-        """Yield full work records for the given OpenAlex ids, batched."""
+    def fetch_works_by_ids(
+        self, ids: list[str], batch_size: int = 50, select: str = WORK_FIELDS
+    ) -> Iterator[dict]:
+        """Yield work records for the given OpenAlex ids, batched by id filter.
+
+        `select` controls which fields OpenAlex returns; pass ENRICH_FIELDS for
+        the enrichment pass. Ids that OpenAlex does not know are simply absent
+        from the results (the filter endpoint returns 200 with fewer rows rather
+        than a 404), so callers should treat missing ids as skipped.
+        """
         clean = [i for i in dict.fromkeys(ids) if i]  # de-duplicate, preserve order
         for start in range(0, len(clean), batch_size):
             batch = clean[start : start + batch_size]
@@ -106,7 +143,7 @@ class OpenAlexClient:
                 {
                     "filter": "openalex_id:" + "|".join(batch),
                     "per_page": len(batch),
-                    "select": WORK_FIELDS,
+                    "select": select,
                 },
             )
             yield from data.get("results", [])
@@ -164,3 +201,58 @@ def normalize_work(work: dict) -> dict:
     references = [short_id(ref) for ref in work.get("referenced_works", []) if ref]
 
     return {"paper": paper, "authors": authors, "topics": topics, "references": references}
+
+
+def parse_enrichment(work: dict) -> dict:
+    """Extract the enrichment fields from an OpenAlex work.
+
+    Returns a dict with the paper's open-access links and venue, its per-year
+    citation history, and one (author_id, affiliation) pair for each authorship
+    that names an institution. Author affiliations with no institution are
+    omitted so the enrichment pass never overwrites a known affiliation with
+    null. String fields are clipped to their destination column widths.
+    """
+    pid = short_id(work.get("id"))
+
+    open_access = work.get("open_access") or {}
+    oa_url = _clip(open_access.get("oa_url"), 1000)
+    is_oa = open_access.get("is_oa")
+
+    primary = work.get("primary_location") or {}
+    best_oa = work.get("best_oa_location") or {}
+    # Prefer the publisher/primary PDF, then any open-access copy.
+    pdf_url = _clip(primary.get("pdf_url") or best_oa.get("pdf_url"), 1000)
+
+    source = primary.get("source") or {}
+    venue = _clip(source.get("display_name"), 500)
+
+    counts_by_year: list[dict] = []
+    for entry in work.get("counts_by_year") or []:
+        year = entry.get("year")
+        count = entry.get("cited_by_count")
+        if year is None or count is None:
+            continue
+        counts_by_year.append({"year": int(year), "cited_by_count": int(count)})
+
+    author_affiliations: list[tuple[str, str]] = []
+    for authorship in work.get("authorships") or []:
+        author = authorship.get("author") or {}
+        author_id = short_id(author.get("id"))
+        if not author_id:
+            continue
+        institutions = authorship.get("institutions") or []
+        affiliation = None
+        if institutions:
+            affiliation = _clip((institutions[0] or {}).get("display_name"), 500)
+        if affiliation:
+            author_affiliations.append((author_id, affiliation))
+
+    return {
+        "paper_id": pid,
+        "oa_url": oa_url,
+        "pdf_url": pdf_url,
+        "is_oa": is_oa,
+        "venue": venue,
+        "counts_by_year": counts_by_year,
+        "author_affiliations": author_affiliations,
+    }

@@ -11,8 +11,8 @@ any two papers are connected.
 
 ## What it does
 
-- **Search** thousands of papers by title and abstract, filtered by field, year, and
-  citation count.
+- **Search** thousands of papers by title and abstract (prefix matching, so results
+  appear as you type), filtered by field, year, and citation count.
 - **Paper pages** with the abstract, authors, topics, references, citing papers, and
   a live citation-neighborhood graph.
 - **Bridge Finder** — pick two papers and see the shortest citation path between
@@ -26,6 +26,14 @@ any two papers are connected.
   interactive co-authorship network.
 - **Topics and fields** — browse the research landscape, with per-topic trends and
   the topics that overlap.
+- **Research map** — every paper placed by the content of its abstract in an
+  interactive 2D map of clusters the model finds on its own, with "similar by
+  content" suggestions on each paper (LSA embeddings over abstracts).
+- **Suggested citations** — graph link-prediction (Adamic-Adar over the citation
+  network) that surfaces papers a given work probably should cite.
+- **Read the source** — open-access PDF links, per-year citation-history charts,
+  author affiliations, and one-click Google Scholar / Semantic Scholar / OpenAlex
+  lookups.
 - **Collections and notes** to organize papers, and an **insights dashboard** of
   dataset-wide trends.
 - A **command palette** (Ctrl/Cmd+K) for quick search across papers, authors, and
@@ -39,10 +47,14 @@ any two papers are connected.
 
 ![Citation neighborhood](docs/images/citation-graph.jpg)
 
+The research map — every paper placed by the content of its abstract, colored by cluster:
+
+![Research map](docs/images/research-map.jpg)
+
 ## Stack
 
 - **Database:** MySQL 8
-- **Backend:** Python 3.12, FastAPI, mysql-connector-python, httpx
+- **Backend:** Python 3.12, FastAPI, mysql-connector-python, httpx, scikit-learn, networkx
 - **Frontend:** React, Vite, React Router, TanStack Query, Cytoscape.js, Recharts
 - **Data:** the OpenAlex API (no key required)
 

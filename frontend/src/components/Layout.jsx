@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { Bookmark, Hash, Home, Network, Route as RouteIcon, Search, Users } from "lucide-react";
+import { Bookmark, Hash, Home, Map as MapIcon, Network, Route as RouteIcon, Search, Users } from "lucide-react";
 
 import CommandPalette from "./CommandPalette.jsx";
 
@@ -9,6 +9,7 @@ const LINKS = [
   { to: "/authors", label: "Authors", icon: Users },
   { to: "/topics", label: "Topics", icon: Hash },
   { to: "/graph", label: "Graph", icon: Network },
+  { to: "/map", label: "Map", icon: MapIcon },
   { to: "/bridge", label: "Bridge", icon: RouteIcon },
   { to: "/collections", label: "Collections", icon: Bookmark },
 ];

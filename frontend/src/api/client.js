@@ -98,4 +98,17 @@ export const api = {
     request(`/recommend/collection/${id}${qs({ limit })}`),
   readingPath: (paperId, maxPapers = 10) =>
     request(`/recommend/reading-path${qs({ paper_id: paperId, max_papers: maxPapers })}`),
+
+  // discover (semantic content)
+  similar: (id, limit = 10) => request(`/discover/similar/${id}${qs({ limit })}`),
+  researchMap: (params) => request(`/discover/map${qs(params)}`),
+
+  // graph intelligence
+  suggestedCitations: (id, limit = 10) =>
+    request(`/graph/suggested-citations/${id}${qs({ limit })}`),
+  pagerankInfluential: (limit = 20) => request(`/graph/influential${qs({ limit })}`),
+
+  // enrichment
+  paperLinks: (id) => request(`/papers/${id}/links`),
+  citationHistory: (id) => request(`/papers/${id}/citation-history`),
 };

@@ -1,4 +1,5 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
 import { useBridge, usePaper, useSearch } from "../api/hooks";
 import CitationGraph from "../components/CitationGraph.jsx";
@@ -35,7 +36,7 @@ function Result({ result }) {
         <Section title="The path" aside="following citations from the first paper to the second">
           <ol className="steps rule-top" style={{ paddingTop: 6 }}>
             {path.map((p, i) => (
-              <li key={p.paper_id}>
+              <li key={p.paper_id} style={{ "--i": i }}>
                 <div className={i === 0 || i === path.length - 1 ? "step chosen" : "step"}>
                   <span className="stop" aria-hidden="true">{i + 1}</span>
                   <div>

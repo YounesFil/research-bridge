@@ -16,6 +16,23 @@ export const useInfluential = (limit = 10) =>
 export const useCrossField = (limit = 10) =>
   useQuery({ queryKey: ["crossField", limit], queryFn: () => api.crossField(limit) });
 
+// --- moving between pages ---
+// Fetch a detail page's data while the pointer rests on a link to it, so the
+// page is ready the moment it is opened and its title can be carried across.
+const PREFETCH = {
+  paper: (id) => ({ queryKey: ["paper", id], queryFn: () => api.paper(id) }),
+  author: (id) => ({ queryKey: ["author", id], queryFn: () => api.author(id) }),
+  topic: (id) => ({ queryKey: ["topic", id], queryFn: () => api.topic(id) }),
+  field: (name) => ({ queryKey: ["field", name], queryFn: () => api.field(name) }),
+};
+export function usePrefetch() {
+  const qc = useQueryClient();
+  return (to) => {
+    const m = /^\/(paper|author|topic|field)\/([^/?#]+)$/.exec(typeof to === "string" ? to : "");
+    if (m) qc.prefetchQuery({ ...PREFETCH[m[1]](decodeURIComponent(m[2])), staleTime: 60_000 });
+  };
+}
+
 // --- papers ---
 // The Papers page: thirty at a time, more appended on request. While a new
 // search is on its way the previous list stays up (the page dims it).

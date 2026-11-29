@@ -159,8 +159,8 @@ found nothing under 13.5px and nothing in capitals.
 - Gradients, glows, glass, drop shadows, or a dark theme. (Decide dark mode later, as its own design.)
 - A hero with a tagline and two buttons, stat tiles, a grid of feature cards, icon tiles, pill badges.
 - An icon standing in for a word in the navigation. Icons may accompany a word inside a control.
-- Skeleton shimmer, entrance animations, anything that moves without being touched. The only
-  motion is a 120–180 ms fade on hover, focus and loading; `prefers-reduced-motion` removes it.
+- Skeleton shimmer, spinners, anything that loops, anything that moves while the reader is still.
+  Motion answers the reader; its rules are in section 16.
 - Handwriting or script typefaces. The first prototype used them; titles became slow to scan.
 - A second accent colour for emphasis. Emphasis is weight, size, or position.
 
@@ -376,6 +376,37 @@ Rules added while building them:
   note). Taking a paper out of a collection can be put back.
 - A detail page marks its section in the navigation: a paper under Papers, a person under Authors,
   a topic or field under Topics.
+
+## 16. Motion
+
+Things move only in answer to the reader: opening a page, choosing a filter, asking for more,
+pointing. Nothing loops and nothing moves on its own. One easing, `--ease`
+(cubic-bezier(0.22, 0.8, 0.24, 1): quick to start, slow to settle, like ink soaking in), and three
+durations: `--m-quick` 140 ms (hover, press), `--m-settle` 320 ms (things arriving),
+`--m-draw` 700 ms (a stroke being drawn). All of it is in section 11 of `src/index.css`.
+
+| Moment | What moves |
+|---|---|
+| Changing page | A view transition: the old page fades, the new one settles up 5 px. The masthead stays still, the cinnabar stroke under the current section slides to its new word, and a title you click flies into place as the next page's heading. The router loads a page's code before switching, and every page's code is fetched once the first page is idle, so the switch never shows a blank. |
+| Opening a link | Resting the pointer on a paper, author, topic or field for 120 ms fetches its data, so the page and its title are ready when clicked. |
+| A list arriving | Rows ink in one after another (24 ms apart, at most 14 steps); each stroke is drawn from its number outward; a stroke that changes length eases to it. Rows already shown do not move. |
+| Choosing a filter | The red-pencil ring is drawn round the word. |
+| The landscape | Painted as the page opens: far ranges first, near hills after, then the sun. |
+| Ink charts | The ridge is drawn left to right, the wash soaks in under it, then the busiest year is marked. On an author's page the moss dots land year by year. |
+| Paths | The rail is drawn downward and each stop appears on it in turn. |
+| Menus, pickers, the command palette | Settle in from 4 px above as they open. |
+| Show the numbers | Opens to its height instead of jumping. |
+| Saving to a collection | The button gives a small stamp. |
+| The graph | It is built once and changed in place: papers pulled in by a click grow out of the paper you clicked and fade in while the network glides to its new layout. |
+
+**Reduced motion.** When the system asks for less motion, the fades, wipes and drawn strokes stay
+(they help the eye follow a change) and everything that travels, rises, shrinks, tilts or glides is
+removed: the page title and the section stroke jump instead of flying, the graph re-lays out
+without gliding. This machine's Windows has animation effects off, so its browsers show this
+version; turn them on to see the full one.
+
+**A hidden tab draws no frames,** so graph fades are also finished by a timer: no dot can be left
+invisible.
 
 ## 15. What is left
 

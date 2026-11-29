@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
 import { useFields, useLandscapeData, usePaperPages, useSearch, useStats, useTrends } from "../api/hooks";
 import Landscape from "../components/Landscape.jsx";

@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "./Link.jsx";
 
 import { shortField } from "../lib/fields";
 import { Y0, Y1, layoutLandscape } from "../lib/landscape";
@@ -133,7 +133,7 @@ export default function Landscape({ data, totals, topPaper, from, to, litField, 
           <g mask={`url(#${id}mist)`}>
             <g filter="url(#brush)">
               {land.ranges.map((r, k) => (
-                <g key={k} className={isLit(r) ? "range lit" : "range"}>
+                <g key={k} className={isLit(r) ? "range lit" : "range"} style={{ "--k": k }}>
                   <g clipPath={`url(#${id}c${k})`}>
                     <path className="band" d={r.line} stroke={`rgb(${r.rgb})`} strokeOpacity={r.alpha} strokeWidth={r.reach * 2} filter={`url(#${id}b${k})`} />
                     <path className="band deep" d={r.line} stroke={NEAR_INK} strokeOpacity=".8" strokeWidth={Math.max(r.reach * 2, 40)} filter={`url(#${id}b${k})`} />

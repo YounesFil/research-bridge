@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
 import { useCollection, useCollectionMutations, useCollectionRecommendations, useCollections } from "../api/hooks";
 import { Ledger, PageHead, Row, Section, SlimPapers } from "../components/Page.jsx";

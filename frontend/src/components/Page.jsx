@@ -2,7 +2,8 @@
 // a head (where you are, what this is, the page in one sentence), sections,
 // ledgers of rows, and margin indexes. Rules: frontend/design/DESIGN_CONTRACT.md.
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useIntent } from "../lib/transition";
+import Link from "./Link.jsx";
 
 import { formatNumber, shortField } from "../lib/fields";
 import { paperMeta } from "../lib/papersQuery";
@@ -68,6 +69,7 @@ export function Ledger({ labels, variant = "", busy = false, compact = false, id
 // line, as `yearNote`); `value` and `w` fill the measure column with a stroke.
 export function Row({ to, no, title, meta, year, yearNote, value, w, hint, action }) {
   const note = yearNote ?? year;
+  const intent = useIntent(to);
   const inner = (
     <>
       <span className="no">{no}</span>
@@ -90,7 +92,12 @@ export function Row({ to, no, title, meta, year, yearNote, value, w, hint, actio
       {action && <span className="act">{action}</span>}
     </>
   );
-  return <li>{to && !action ? <Link className="entry" to={to}>{inner}</Link> : <div className="entry">{inner}</div>}</li>;
+  // --i staggers the rows as they ink in; a page of thirty restarts the count
+  return (
+    <li style={{ "--i": ((Number(no) || 1) - 1) % 30 }}>
+      {to && !action ? <Link className="entry" to={to} {...intent}>{inner}</Link> : <div className="entry">{inner}</div>}
+    </li>
+  );
 }
 
 // Papers as rows, each with a stroke for how cited it is against the most cited shown.
@@ -131,17 +138,24 @@ export function More({ query, shown, total, pageSize = 30 }) {
   );
 }
 
+function IndexItem({ item }) {
+  const intent = useIntent(item.to, "span");
+  return (
+    <li>
+      <Link to={item.to} title={item.title} {...intent}>
+        <span>{item.label}</span>
+        <small>{item.count}</small>
+      </Link>
+    </li>
+  );
+}
+
 // items: [{ key, to, label, count, title }]
 export function IndexList({ items, label }) {
   return (
     <ul className="index" aria-label={label}>
       {items.map((item) => (
-        <li key={item.key}>
-          <Link to={item.to} title={item.title}>
-            <span>{item.label}</span>
-            <small>{item.count}</small>
-          </Link>
-        </li>
+        <IndexItem key={item.key} item={item} />
       ))}
     </ul>
   );

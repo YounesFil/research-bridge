@@ -65,13 +65,13 @@ export default function InkRange({ series, unit = "papers", height = 150, captio
                 <feGaussianBlur stdDeviation={`0 ${round(reach / 3)}`} />
               </filter>
             </defs>
-            <g filter="url(#brush)">
+            <g className="wash" filter="url(#brush)">
               <path d={area} fill="var(--ink)" fillOpacity="0.06" />
               <g clipPath={`url(#${id}c)`}>
                 <path d={line} fill="none" stroke="var(--ink)" strokeOpacity="0.34" strokeWidth={reach * 2} filter={`url(#${id}b)`} />
               </g>
             </g>
-            <path className="ridge" d={line} />
+            <path className="ridge" d={line} pathLength="1" />
             <circle className="peak" cx={x(peak.year)} cy={y(peak.value)} r="3.2" />
             <text className="peak-label" x={x(peak.year)} y={Math.max(14, y(peak.value) - 10)} textAnchor={peakAnchor}>
               busiest, {peak.year}: {formatNumber(peak.value)}

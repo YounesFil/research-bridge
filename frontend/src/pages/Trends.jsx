@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
 import { useCrossField, useFields, useInfluential, useStats, useTrends } from "../api/hooks";
 import { PageHead } from "../components/Page.jsx";
+import { useIntent } from "../lib/transition";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { formatNumber, shortField } from "../lib/fields";
 import { Y0, Y1 } from "../lib/landscape";
@@ -63,15 +64,22 @@ function Ranked({ papers, meta, value }) {
   return (
     <ol className="rank">
       {papers.map((p, i) => (
-        <li key={p.paper_id}>
-          <Link to={`/paper/${p.paper_id}`}>
+        <RankedRow key={p.paper_id} p={p} i={i} meta={meta} value={value} />
+      ))}
+    </ol>
+  );
+}
+
+function RankedRow({ p, i, meta, value }) {
+  const intent = useIntent(`/paper/${p.paper_id}`, ".t");
+  return (
+        <li style={{ "--i": i }}>
+          <Link to={`/paper/${p.paper_id}`} {...intent}>
             <span className="n">{i + 1}</span>
             <span className="t">{p.title || "Untitled paper"}<span className="m">{meta(p)}</span></span>
             <span className="v">{value(p)}</span>
           </Link>
         </li>
-      ))}
-    </ol>
   );
 }
 
@@ -107,8 +115,8 @@ export default function Trends() {
           <h2>Papers by field</h2>
           {fields.data ? (
             <ol className="bars">
-              {fields.data.map((f) => (
-                <li key={f.field_name} title={f.field_name}>
+              {fields.data.map((f, i) => (
+                <li key={f.field_name} title={f.field_name} style={{ "--n": i }}>
                   <Link className="link" to={`/field/${encodeURIComponent(f.field_name)}`}>{shortField(f.field_name)}</Link>
                   <i style={{ "--w": (f.paper_count / largest).toFixed(3) }} />
                   <b>{formatNumber(f.paper_count)}</b>

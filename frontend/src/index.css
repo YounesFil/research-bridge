@@ -318,7 +318,6 @@ a:hover .sun-label { fill: var(--indigo); text-decoration: underline; }
   .nav { margin: 0 -14px; padding: 0 14px 4px; gap: 20px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; width: calc(100% + 28px); }
   .message { padding-left: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ================================================================
    9. HEADINGS AND THE CLASSES EVERY PAGE USES
@@ -587,4 +586,120 @@ details.dropdown > summary::-webkit-details-marker { display: none; }
   .margin section + section, .margin > section:first-child { margin-top: 36px; }
   .margin .lead { margin-top: 0; }
   .btn.sm, .inline-form input { min-height: 44px; }
+}
+
+
+/* ================================================================
+   11. MOTION. Things move only in answer to the reader: opening a page,
+   choosing a filter, asking for more, pointing. Nothing loops and nothing
+   moves while the reader is still. One easing, three durations; with
+   reduced motion asked for, none of it runs.
+   ================================================================ */
+:root {
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);   /* quick to start, slow to settle, like ink soaking in */
+  --m-quick: 140ms;                            /* hover, press */
+  --m-settle: 320ms;                           /* things arriving */
+  --m-draw: 700ms;                             /* a stroke being drawn */
+}
+
+@keyframes ink-in { from { opacity: 0; transform: translateY(5px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes draw-left { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes draw-right { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes draw-down { from { transform: scaleY(0); } }
+@keyframes stroke-on { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes drop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes stamp { 0% { transform: scale(1); } 35% { transform: scale(0.94) rotate(-1deg); } 100% { transform: scale(1); } }
+
+/* --- moving between pages: the old page lifts away, the new one settles in;
+       the masthead stays put; the "you are here" stroke slides to its new word;
+       a title you clicked flies into place as the new heading. */
+::view-transition-old(root) { animation: var(--m-quick) ease-in both fade-out; }
+::view-transition-new(root) { animation: var(--m-settle) var(--ease) both ink-in; }
+@keyframes fade-out { to { opacity: 0; } }
+.masthead { view-transition-name: masthead; }
+::view-transition-group(masthead) { animation: none; }
+main h1 { view-transition-name: page-title; }
+::view-transition-group(page-title) { animation-duration: 420ms; animation-timing-function: var(--ease); }
+::view-transition-old(page-title), ::view-transition-new(page-title) { height: 100%; object-fit: contain; object-position: left top; }
+::view-transition-group(nav-mark) { animation-duration: 380ms; animation-timing-function: var(--ease); }
+
+/* --- the "you are here" stroke is a real element so it can travel */
+.nav a[aria-current="page"]::after { content: none; }
+.nav .mark {
+  position: absolute; left: -4px; right: -4px; bottom: -2px; height: 8px; pointer-events: none;
+  background: var(--cinnabar); view-transition-name: nav-mark;
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'><path d='M1 5 C18 1.5 44 7 99 3' stroke='black' stroke-width='2.4' fill='none' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
+}
+
+/* --- answering the pointer */
+.btn, .seg button, .fields button, .index li > a, .index li > button, .search-trigger, .picker-item, .menu-item, .palette-item {
+  transition: background-color var(--m-quick) var(--ease), border-color var(--m-quick) var(--ease), color var(--m-quick) var(--ease), translate 80ms ease-out;
+}
+.entry, .rank a { transition: background-color var(--m-quick) var(--ease); }
+a, .linkish { transition: text-decoration-thickness var(--m-quick), color var(--m-quick); }
+.btn:active, .seg button:active { translate: 0 1px; }
+.seal { transition: transform 260ms var(--ease); }
+.brand:hover .seal { transform: rotate(-1deg) scale(1.05); }
+.brand:active .seal { transform: rotate(-4deg) scale(0.95); }
+.search input, .find input, .picker input, .years input, .atleast input, .inline-form input, .notes textarea {
+  transition: border-color var(--m-quick), box-shadow var(--m-quick), background-color var(--m-quick);
+}
+.search input:focus, .find input:focus { box-shadow: 0 0 0 3px rgba(42, 72, 120, 0.12); outline: none; border-color: var(--indigo); }
+
+/* --- lists: rows ink in one after another when they arrive; each stroke is drawn
+       from its number outward; a stroke that changes length eases to it */
+.ledger > li { animation: ink-in var(--m-settle) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 14) * 24ms); }
+.entry .cited i { animation: draw-left var(--m-draw) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 14) * 24ms + 120ms); transition: width var(--m-settle) var(--ease); }
+.rank li { animation: ink-in var(--m-settle) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 14) * 24ms); }
+.bars li i { animation: draw-left var(--m-draw) var(--ease) backwards; }
+.bars li:nth-child(n) i { animation-delay: calc(var(--n, 0) * 40ms); }
+.ledger[aria-busy="true"] { transition: opacity var(--m-quick) 120ms; }
+.more { animation: fade-in var(--m-settle) var(--ease) backwards; }
+
+/* --- choosing: the red-pencil ring is drawn round the word, the stroke under the page */
+.fields button[aria-pressed="true"] span::after, .index li > button[aria-pressed="true"] span::after { animation: draw-right 420ms var(--ease) backwards; }
+
+/* --- things that open: a slip of paper settles into place */
+.menu, .picker .slip, .palette { transition: opacity 180ms var(--ease), translate 180ms var(--ease); }
+@starting-style { .menu, .picker .slip, .palette { opacity: 0; translate: 0 -4px; } }
+.palette-overlay { transition: background-color 180ms var(--ease); }
+@starting-style { .palette-overlay { background-color: rgba(34, 29, 25, 0); } }
+.confirm, .status-line, .problem, .cap .read.bad { animation: fade-in var(--m-settle) var(--ease) backwards; }
+:root { interpolate-size: allow-keywords; }
+.numbers::details-content { height: 0; overflow: clip; transition: height var(--m-settle) var(--ease), content-visibility var(--m-settle) allow-discrete; }
+.numbers[open]::details-content { height: auto; }
+.btn.just-saved { animation: stamp 380ms var(--ease); }
+
+/* --- the painting is painted as the page opens: far ranges first, then the near
+       hills, then the sun. The picked years' veil fades in. */
+.scroll .range { animation: rise 900ms var(--ease) backwards; animation-delay: calc(var(--k, 0) * 70ms); }
+.scroll .sun { animation: rise 900ms var(--ease) backwards; animation-delay: 700ms; transform-box: fill-box; }
+.scroll .sun-label { animation: fade-in 600ms var(--ease) backwards; animation-delay: 1100ms; }
+.scroll .sel { animation: fade-in 200ms var(--ease) backwards; }
+
+/* --- ink charts: the ridge is drawn left to right, then the wash soaks down */
+.ink .ridge, .career .ridge { stroke-dasharray: 1; animation: stroke-on 1100ms var(--ease) backwards; }
+.ink .wash { animation: fade-in 900ms var(--ease) backwards; animation-delay: 300ms; }
+.ink .peak, .ink .peak-label { animation: fade-in 500ms var(--ease) backwards; animation-delay: 900ms; }
+.ink .hair, .ink .dot-at { transition: opacity var(--m-quick); }
+.career .paper { transform-box: fill-box; transform-origin: center; animation: drop 520ms var(--ease) backwards; animation-delay: calc(400ms + var(--i, 0) * 28ms); }
+
+/* --- paths: the rail is drawn downward and each stop appears on it in turn */
+.steps::before { transform-origin: top; animation: draw-down 900ms var(--ease) backwards; }
+.steps > li { animation: ink-in var(--m-settle) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 70ms + 80ms); }
+
+/* Reduced motion asked for: keep the fades, wipes and drawn strokes, which help the
+   eye follow a change, and drop everything that travels, rises, shrinks or tilts. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes ink-in { from { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; } }
+  @keyframes drop { from { opacity: 0; } }
+  @keyframes stamp { from { opacity: 0.6; } }
+  ::view-transition-group(*) { animation: none !important; }
+  .seal, .brand:hover .seal, .brand:active .seal { transform: none; transition: none; }
+  .btn:active, .seg button:active { translate: none; }
+  .menu, .picker .slip, .palette { translate: none; }
+  .steps::before { animation: fade-in 600ms var(--ease) backwards; }
 }

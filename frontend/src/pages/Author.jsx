@@ -1,4 +1,6 @@
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
+import { useInkNavigate } from "../lib/transition";
 
 import { api } from "../api/client";
 import { useAuthor, useAuthorCollaborators, useAuthorGraph, useAuthorPapers, usePaged } from "../api/hooks";
@@ -26,7 +28,7 @@ function toGraphData(graph) {
 // One person: their work over the years, their papers, and who they write with.
 export default function Author() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const navigate = useInkNavigate();
   const author = useAuthor(id);
   const collaborators = useAuthorCollaborators(id, 25);
   const allPapers = useAuthorPapers(id, { limit: 200 });

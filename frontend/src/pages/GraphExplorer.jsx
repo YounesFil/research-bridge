@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
 import { api } from "../api/client";
 import { usePaper, usePaperGraph, useSearch } from "../api/hooks";

@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
 import { useField } from "../api/hooks";
 import InkRange from "../components/InkRange.jsx";

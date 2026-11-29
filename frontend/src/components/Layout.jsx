@@ -1,5 +1,7 @@
-import { Fragment } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Fragment, useLayoutEffect } from "react";
+import { useLocation } from "react-router-dom";
+import Link from "./Link.jsx";
+import { releaseCarried } from "../lib/transition";
 import { Search } from "lucide-react";
 
 import CommandPalette from "./CommandPalette.jsx";
@@ -60,24 +62,29 @@ const SECTION = [
 ];
 
 export default function Layout({ children }) {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const section = SECTION.find(([pattern]) => pattern.test(pathname))?.[1];
+  // A title carried across a page change gives its name back once the new page is drawn.
+  useLayoutEffect(releaseCarried, [key]);
   return (
     <>
       <a className="skip" href="#main">Skip to the content</a>
       <InkFilters />
       <div className="container">
         <header className="masthead">
-          <NavLink to="/" className="brand">
+          <Link to="/" className="brand">
             <span className="seal" aria-hidden="true">RB</span>
             <span>Research<em>Bridge</em></span>
-          </NavLink>
+          </Link>
           <nav className="nav" aria-label="Main">
             {GROUPS.map((group, i) => (
               <Fragment key={group[0].to}>
                 {i > 0 && <span className="sep" aria-hidden="true" />}
                 {group.map(({ to, label, hint }) => (
-                  <Link key={to} to={to} title={hint} aria-current={section === to ? "page" : undefined}>{label}</Link>
+                  <Link key={to} to={to} title={hint} aria-current={section === to ? "page" : undefined}>
+                    {label}
+                    {section === to && <span className="mark" aria-hidden="true" />}
+                  </Link>
                 ))}
               </Fragment>
             ))}

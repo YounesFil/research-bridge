@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useInkNavigate } from "../lib/transition";
 import { FileText, Hash, Search as SearchIcon, Users } from "lucide-react";
 
 import { useAuthors, useSearch, useTopics } from "../api/hooks";
@@ -13,7 +13,7 @@ export default function CommandPalette() {
   const [dq, setDq] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef(null);
-  const navigate = useNavigate();
+  const navigate = useInkNavigate();
 
   // Open on Cmd/Ctrl+K, or on the nav search button's custom event.
   useEffect(() => {

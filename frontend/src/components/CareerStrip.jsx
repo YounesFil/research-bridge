@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useInkNavigate } from "../lib/transition";
 
 import { formatNumber } from "../lib/fields";
 import { curvePath } from "../lib/landscape";
@@ -17,7 +17,7 @@ export default function CareerStrip({ papers }) {
   const id = useId().replace(/:/g, "");
   const ref = useRef(null);
   const { w: W } = useSize(ref);
-  const navigate = useNavigate();
+  const navigate = useInkNavigate();
   const [hover, setHover] = useState(null);
 
   const dated = papers.filter((p) => p.publication_year);
@@ -64,6 +64,8 @@ export default function CareerStrip({ papers }) {
   const area = W ? `${line}L${ridge.at(-1)[0]},${base}L${ridge[0][0]},${base}Z` : "";
   const reach = Math.max(18, (tallest * squeeze) / 2);
 
+  // dots land year by year, from the foot of each stack up
+  [...dots].sort((a, b) => a.cx - b.cx || b.cy - a.cy).forEach((d, i) => { d.order = i; });
   const top = dots.reduce((best, d) => (!best || (d.p.cited_by_count || 0) > (best.p.cited_by_count || 0) ? d : best), null);
   const summit = base - (heightAt.get(top.p.publication_year) || 0);
   const step = tickStep(last - first);
@@ -97,13 +99,13 @@ export default function CareerStrip({ papers }) {
             </defs>
 
             {/* the mountain: pale wash bleeding down from the ridge, then the ridge itself */}
-            <g filter="url(#brush)">
+            <g className="wash" filter="url(#brush)">
               <path d={area} fill="var(--ink)" fillOpacity="0.05" />
               <g clipPath={`url(#${id}c)`}>
                 <path d={line} fill="none" stroke="var(--ink)" strokeOpacity="0.3" strokeWidth={reach * 2} filter={`url(#${id}b)`} />
               </g>
             </g>
-            <path d={line} fill="none" stroke="var(--ink)" strokeOpacity="0.55" strokeWidth="1.2" strokeLinejoin="round" />
+            <path className="ridge" d={line} pathLength="1" fill="none" stroke="var(--ink)" strokeOpacity="0.55" strokeWidth="1.2" strokeLinejoin="round" />
 
             {/* each paper, a moss dot on the mountain */}
             <g filter={`url(#${id}d)`}>
@@ -114,7 +116,7 @@ export default function CareerStrip({ papers }) {
                   cx={d.cx}
                   cy={d.cy}
                   r={d.r}
-                  style={{ fillOpacity: hover?.paper_id === d.p.paper_id ? 1 : d.ink }}
+                  style={{ fillOpacity: hover?.paper_id === d.p.paper_id ? 1 : d.ink, "--i": Math.min(d.order, 40) }}
                   onPointerEnter={() => setHover(d.p)}
                   onPointerLeave={() => setHover(null)}
                   onClick={() => navigate(`/paper/${d.p.paper_id}`)}

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
 import {
   useCitationHistory,
@@ -46,7 +47,7 @@ function SaveToCollection({ paperId }) {
 
   return (
     <details className="dropdown" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="btn primary">{saved ? `Saved to ${saved}` : "Save to a collection"}</summary>
+      <summary key={saved || ""} className={saved ? "btn primary just-saved" : "btn primary"}>{saved ? `Saved to ${saved}` : "Save to a collection"}</summary>
       <div className="menu" role="menu">
         {(collections.data || []).map((c) => (
           <button key={c.collection_id} className="menu-item" type="button" role="menuitem" onClick={() => add(c.collection_id, c.name)}>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useInkNavigate } from "../lib/transition";
 import {
   ResponsiveContainer,
   Scatter,
@@ -44,7 +44,7 @@ function MapTooltip({ active, payload }) {
 }
 
 export default function ResearchMap() {
-  const navigate = useNavigate();
+  const navigate = useInkNavigate();
   const [field, setField] = useState("");
   const fields = useFields(20);
   const map = useResearchMap({ limit: 1500, field: field || undefined });

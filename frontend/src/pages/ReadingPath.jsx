@@ -1,4 +1,5 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
 import { usePaper, useReadingPath, useSearch } from "../api/hooks";
 import { PageHead, Section } from "../components/Page.jsx";
@@ -64,7 +65,7 @@ export default function ReadingPath() {
           <Section title={`${path.data.steps.length} papers, in order`} aside={path.data.note}>
             <ol className="steps rule-top" style={{ paddingTop: 6 }}>
               {path.data.steps.map((s) => (
-                <li key={s.paper_id} className={s.role === "target" ? "step chosen" : "step"}>
+                <li key={s.paper_id} className={s.role === "target" ? "step chosen" : "step"} style={{ "--i": s.step - 1 }}>
                   <span className="stop" aria-hidden="true">{s.step}</span>
                   <div>
                     <span className="role">{ROLE[s.role] || "then"}</span>

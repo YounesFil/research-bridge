@@ -1,26 +1,42 @@
+import { Fragment } from "react";
 import { NavLink } from "react-router-dom";
-import { Bookmark, Hash, Home, Map as MapIcon, Network, Route as RouteIcon, Search, Users } from "lucide-react";
+import { Search } from "lucide-react";
 
 import CommandPalette from "./CommandPalette.jsx";
 
-const LINKS = [
-  { to: "/", label: "Home", icon: Home, end: true },
-  { to: "/search", label: "Explore", icon: Search },
-  { to: "/authors", label: "Authors", icon: Users },
-  { to: "/topics", label: "Topics", icon: Hash },
-  { to: "/graph", label: "Graph", icon: Network },
-  { to: "/map", label: "Map", icon: MapIcon },
-  { to: "/bridge", label: "Bridge", icon: RouteIcon },
-  { to: "/collections", label: "Collections", icon: Bookmark },
+// Three groups: browse, tools, yours. Words only; a hint says what each tool is for.
+const GROUPS = [
+  [
+    { to: "/", label: "Papers", end: true },
+    { to: "/authors", label: "Authors" },
+    { to: "/topics", label: "Topics" },
+    { to: "/trends", label: "Trends" },
+  ],
+  [
+    { to: "/map", label: "Map", hint: "Papers laid out by what they say" },
+    { to: "/graph", label: "Graph", hint: "Walk the citation network" },
+    { to: "/bridge", label: "Bridge", hint: "How two papers are connected" },
+    { to: "/reading-path", label: "Reading path", hint: "What to read before a paper" },
+  ],
+  [{ to: "/collections", label: "Collections" }],
 ];
 
-function BridgeMark() {
+// Shared SVG filters: "rough" stamps an edge (seal, sun); "brush" turns clean
+// shapes into brushwork (the landscape).
+function InkFilters() {
   return (
-    <svg className="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <path d="M5 21 Q16 6 27 21" stroke="var(--accent)" strokeWidth="2.2" fill="none" />
-      <circle cx="5" cy="21" r="3.6" fill="var(--accent)" />
-      <circle cx="27" cy="21" r="3.6" fill="var(--accent)" />
-      <circle cx="16" cy="11" r="3.2" fill="var(--amber)" />
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <filter id="rough">
+        <feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="brush" x="-3%" y="-12%" width="106%" height="124%">
+        <feTurbulence type="fractalNoise" baseFrequency=".03 .07" numOctaves="2" seed="5" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d" />
+        <feTurbulence type="fractalNoise" baseFrequency=".022 .04" numOctaves="3" seed="14" result="s" />
+        <feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.25 0 0 0 1.6" result="m" />
+        <feComposite in="d" in2="m" operator="in" />
+      </filter>
     </svg>
   );
 }
@@ -32,32 +48,32 @@ function openSearch() {
 export default function Layout({ children }) {
   return (
     <>
-      <header className="nav">
-        <div className="container nav-inner">
+      <a className="skip" href="#main">Skip to the content</a>
+      <InkFilters />
+      <div className="container">
+        <header className="masthead">
           <NavLink to="/" className="brand">
-            <BridgeMark />
-            <span>
-              Research<span style={{ color: "var(--accent)" }}>Bridge</span>
-            </span>
+            <span className="seal" aria-hidden="true">RB</span>
+            <span>Research<em>Bridge</em></span>
           </NavLink>
-          <nav className="nav-links">
-            {LINKS.map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className="nav-link">
-                <span className="row gap-2">
-                  <Icon size={16} />
-                  <span className="nav-link-label">{label}</span>
-                </span>
-              </NavLink>
+          <nav className="nav" aria-label="Main">
+            {GROUPS.map((group, i) => (
+              <Fragment key={group[0].to}>
+                {i > 0 && <span className="sep" aria-hidden="true" />}
+                {group.map(({ to, label, end, hint }) => (
+                  <NavLink key={to} to={to} end={end} title={hint}>{label}</NavLink>
+                ))}
+              </Fragment>
             ))}
           </nav>
-          <button className="search-trigger" onClick={openSearch} aria-label="Search">
-            <Search size={15} />
-            <span className="search-trigger-label">Search</span>
+          <button className="search-trigger" onClick={openSearch} aria-label="Search everything">
+            <Search size={15} aria-hidden="true" />
             <span className="kbd">{"⌘K"}</span>
           </button>
-        </div>
-      </header>
-      <main>{children}</main>
+        </header>
+        <div className="letterhead" />
+      </div>
+      <main id="main">{children}</main>
       <CommandPalette />
     </>
   );

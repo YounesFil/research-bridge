@@ -28,3 +28,12 @@ export function formatNumber(n) {
   if (n === null || n === undefined) return "-";
   return new Intl.NumberFormat("en-US").format(n);
 }
+
+// Three field names are too long for a list or a label. The full name stays in titles.
+const SHORT_FIELDS = {
+  "Biochemistry, Genetics and Molecular Biology": "Biochemistry & Genetics",
+  "Economics, Econometrics and Finance": "Economics & Finance",
+  "Business, Management and Accounting": "Business & Management",
+};
+
+export const shortField = (name) => SHORT_FIELDS[name] || name;

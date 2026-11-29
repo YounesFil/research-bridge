@@ -1,42 +1,27 @@
-import { AlertCircle, Inbox } from "lucide-react";
+// Waiting, failure and emptiness are said in words, set on the page itself.
 
-export function Loading({ label = "Loading..." }) {
+export function Loading({ label = "Loading…" }) {
   return (
-    <div className="state">
-      <div className="spinner" />
-      <span>{label}</span>
+    <div className="state" role="status">
+      <span className="hand">{label}</span>
     </div>
   );
 }
 
 export function ErrorState({ error, label = "Something went wrong" }) {
   return (
-    <div className="state">
-      <AlertCircle size={26} color="var(--danger)" />
-      <div>
-        <div style={{ color: "var(--text)" }}>{label}</div>
-        {error?.message && (
-          <div className="faint" style={{ fontSize: 13 }}>
-            {error.message}
-          </div>
-        )}
-      </div>
+    <div className="state error" role="alert">
+      <b>{label}</b>
+      {error?.message && <span>{error.message}</span>}
     </div>
   );
 }
 
-export function EmptyState({ icon: Icon = Inbox, title = "Nothing here yet", hint }) {
+export function EmptyState({ title = "Nothing here yet", hint }) {
   return (
     <div className="state">
-      <Icon size={26} />
-      <div>
-        <div style={{ color: "var(--text)" }}>{title}</div>
-        {hint && (
-          <div className="faint" style={{ fontSize: 13 }}>
-            {hint}
-          </div>
-        )}
-      </div>
+      <b>{title}</b>
+      {hint && <span>{hint}</span>}
     </div>
   );
 }
@@ -52,10 +37,10 @@ export function QueryState({ query, children, isEmpty, empty, loadingLabel }) {
 
 export function PageHeader({ title, subtitle, actions }) {
   return (
-    <div className="row gap-4 wrap" style={{ justifyContent: "space-between", marginBottom: 22 }}>
+    <div className="row gap-4 wrap" style={{ justifyContent: "space-between", alignItems: "flex-end", marginBottom: 26 }}>
       <div className="stack gap-2">
-        <h1 style={{ fontSize: 24 }}>{title}</h1>
-        {subtitle && <p className="muted" style={{ maxWidth: 620 }}>{subtitle}</p>}
+        <h1>{title}</h1>
+        {subtitle && <p className="muted" style={{ maxWidth: "68ch" }}>{subtitle}</p>}
       </div>
       {actions}
     </div>

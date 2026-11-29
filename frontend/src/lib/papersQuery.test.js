@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { shortField } from "./fields.js";
+import { distinctPapers, plural } from "./page.js";
 import {
   FILTER_KEYS,
   paperMeta,
@@ -85,4 +86,24 @@ test("long field names have a short form; others pass through", () => {
   assert.equal(shortField("Biochemistry, Genetics and Molecular Biology"), "Biochemistry & Genetics");
   assert.equal(shortField("Economics, Econometrics and Finance"), "Economics & Finance");
   assert.equal(shortField("Neuroscience"), "Neuroscience");
+});
+
+test("suggestions show each title once and never the paper itself", () => {
+  const self = { paper_id: "W1", title: "Deep Residual Learning" };
+  const list = [
+    { paper_id: "W1", title: "Deep Residual Learning" },
+    { paper_id: "W9", title: "Deep residual learning." },
+    { paper_id: "W2", title: "Inception-v4" },
+    { paper_id: "W3", title: "Inception-V4" },
+    { paper_id: "W4", title: "" },
+    { paper_id: "W5", title: null },
+  ];
+  assert.deepEqual(distinctPapers(list, self).map((p) => p.paper_id), ["W2", "W4", "W5"]);
+  assert.deepEqual(distinctPapers(undefined, self), []);
+});
+
+test("counts read as words", () => {
+  assert.equal(plural(1, "paper"), "1 paper");
+  assert.equal(plural(1362, "topic"), "1,362 topics");
+  assert.equal(plural(0, "reference"), "0 references");
 });

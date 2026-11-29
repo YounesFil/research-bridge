@@ -22,7 +22,7 @@ const ROLE_COLORS = {
 };
 
 function nodeSize(count) {
-  return Math.min(18 + Math.sqrt(count || 0) * 1.1, 62);
+  return Math.min(8 + 5 * Math.log10(1 + (count || 0)), 40); // log scale: 10 citations to 300,000 stay tellable apart
 }
 
 function edgeWidth(weight) {
@@ -35,8 +35,15 @@ function shortLabel(title) {
   return title.length > 42 ? `${title.slice(0, 40)}…` : title;
 }
 
+// Only the most cited papers, and whatever you chose, carry a name on the
+// drawing; every other name appears when the pointer is on it.
+const NAMED = 8;
+
 function toElements(data) {
   if (!data) return [];
+  const named = new Set(
+    [...(data.nodes || [])].sort((a, b) => (b.cited_by_count || 0) - (a.cited_by_count || 0)).slice(0, NAMED).map((n) => n.id),
+  );
   const nodes = (data.nodes || []).map((n) => ({
     data: {
       id: n.id,
@@ -44,6 +51,7 @@ function toElements(data) {
       size: nodeSize(n.cited_by_count),
       color: (n.role && ROLE_COLORS[n.role]) || AZURITE,
       stub: n.is_stub ? 1 : 0,
+      named: named.has(n.id) || ["center", "source", "target"].includes(n.role) ? 1 : 0,
     },
   }));
   const edges = (data.edges || []).map((e, i) => ({
@@ -65,9 +73,10 @@ function buildStylesheet(directed) {
         "background-color": "data(color)",
         width: "data(size)",
         height: "data(size)",
-        label: "data(label)",
+        "background-opacity": 0.8,
+        label: "",
         color: INK_SOFT,
-        "font-size": 11,
+        "font-size": 13.5,
         "font-family": FONT,
         "text-outline-color": PAPER,
         "text-outline-width": 2,
@@ -99,6 +108,8 @@ function buildStylesheet(directed) {
         opacity: 0.3,
       },
     },
+    { selector: "node[named = 1], node.hover, node.selected", style: { label: "data(label)" } },
+    { selector: "node.hover", style: { "background-opacity": 1, "z-index": 10 } },
     {
       selector: "node.selected",
       style: { "border-width": 2.5, "border-color": INK, "border-opacity": 1 },
@@ -134,6 +145,8 @@ export default function CitationGraph({ data, height = 460, onNodeTap, selectedI
       maxZoom: 2.5,
       wheelSensitivity: 0.25,
     });
+    cy.on("mouseover", "node", (evt) => evt.target.addClass("hover"));
+    cy.on("mouseout", "node", (evt) => evt.target.removeClass("hover"));
     cy.on("tap", "node", (evt) => {
       if (tapRef.current) tapRef.current(evt.target.id());
     });

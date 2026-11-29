@@ -11,6 +11,7 @@ import {
 } from "recharts";
 
 import { useFields, useResearchMap } from "../api/hooks";
+import { PageHead } from "../components/Page.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { formatNumber } from "../lib/fields";
 import { classMark } from "../lib/palette";
@@ -54,15 +55,11 @@ export default function ResearchMap() {
 
   return (
     <div className="page">
-      <div className="container stack gap-4">
-        <div className="stack gap-2">
-          <h1>Research map</h1>
-          <p className="muted" style={{ maxWidth: "68ch" }}>
-            Every paper placed by the content of its abstract. Papers that read alike sit close together.
-            Colour and shape together mark the twelve clusters the model found on its own; a larger mark is
-            a more cited paper. Point at one to preview it, click to open it.
-          </p>
-        </div>
+      <div className="container stack gap-5">
+        <PageHead
+          title="Research map"
+          summary="Every paper placed by what its abstract says: papers that read alike sit close together. Colour and shape together mark the twelve clusters the model found on its own, and a larger mark is a more cited paper."
+        />
 
         <div className="row gap-4 wrap" style={{ justifyContent: "space-between" }}>
           <label className="row gap-3" style={{ fontSize: "var(--t-meta)" }}>

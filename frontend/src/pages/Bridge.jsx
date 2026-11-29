@@ -1,160 +1,136 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, Route as RouteIcon } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 
-import { useBridge } from "../api/hooks";
+import { useBridge, usePaper, useSearch } from "../api/hooks";
 import CitationGraph from "../components/CitationGraph.jsx";
+import { Ledger, PageHead, Section, SlimPapers } from "../components/Page.jsx";
+import { plural, useUrlState } from "../lib/page";
 import PaperPicker from "../components/PaperPicker.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { formatNumber } from "../lib/fields";
-import { AZURITE, CINNABAR, OCHRE } from "../lib/palette";
+import { CINNABAR, OCHRE } from "../lib/palette";
 
-function SummaryStat({ label, value }) {
-  return (
-    <div className="card stack gap-2">
-      <span className="faint" style={{ fontSize: "var(--t-note)" }}>
-        {label}
-      </span>
-      <span className="serif" style={{ fontSize: "var(--t-head)" }}>{value}</span>
-    </div>
-  );
+// Between two papers on the path: which way the citation runs.
+function direction(edges, a, b) {
+  if (edges.some((e) => e.source === a && e.target === b)) return "cites";
+  if (edges.some((e) => e.source === b && e.target === a)) return "is cited by";
+  return "is linked to";
 }
 
-function Legend() {
-  const items = [
-    [CINNABAR, "Source / target"],
-    [OCHRE, "Shared reference"],
-    [AZURITE, "Intermediate"],
-  ];
+function Result({ result }) {
+  const path = result.path || [];
+  const found = result.path_length !== null && path.length > 0;
+  const edges = result.graph?.edges || [];
   return (
-    <div className="row gap-4 wrap">
-      {items.map(([c, l]) => (
-        <span key={l} className="row gap-2 faint" style={{ fontSize: "var(--t-note)" }}>
-          <span className="dot" style={{ background: c }} /> {l}
-        </span>
-      ))}
-    </div>
-  );
-}
+    <div className="sections">
+      <p className="summary" style={{ marginTop: 0 }}>
+        {found ? (
+          <>These papers are <b>{plural(result.path_length, "step")}</b> apart in the citation network. </>
+        ) : (
+          <>{result.message || "No citation path joins these two papers within five steps."} </>
+        )}
+        They share <b>{plural(result.shared_references.length, "reference")}</b>, and <b>{plural(result.co_citations.length, "paper")}</b> in this library {result.co_citations.length === 1 ? "cites" : "cite"} both.
+      </p>
 
-function BridgeResult({ result }) {
-  const hasPath = result.path_length !== null && result.path?.length > 0;
-  return (
-    <div className="stack gap-5">
-      <div className="grid grid-3">
-        <SummaryStat
-          label="Shortest path"
-          value={hasPath ? `${result.path_length} hop${result.path_length === 1 ? "" : "s"}` : "none found"}
-        />
-        <SummaryStat label="Shared references" value={formatNumber(result.shared_references.length)} />
-        <SummaryStat label="Papers citing both" value={formatNumber(result.co_citations.length)} />
-      </div>
-
-      {result.message && (
-        <div className="card muted" style={{ fontSize: "var(--t-meta)" }}>{result.message}</div>
-      )}
-
-      {hasPath && (
-        <div className="card stack gap-3">
-          <div className="section-title">Citation path</div>
-          <div className="row gap-2 wrap">
-            {result.path.map((p, i) => (
-              <span key={p.paper_id} className="row gap-2 wrap">
-                <Link
-                  to={`/paper/${p.paper_id}`}
-                  className="tag"
-                  style={{ borderColor: "var(--accent)", color: "var(--text)", maxWidth: 240 }}
-                >
-                  <span className="clamp-1">{p.title || p.paper_id}</span>
-                </Link>
-                {i < result.path.length - 1 && <ArrowRight size={15} className="faint" />}
-              </span>
+      {found && (
+        <Section title="The path" aside="following citations from the first paper to the second">
+          <ol className="steps rule-top" style={{ paddingTop: 6 }}>
+            {path.map((p, i) => (
+              <li key={p.paper_id}>
+                <div className={i === 0 || i === path.length - 1 ? "step chosen" : "step"}>
+                  <span className="stop" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <span className="role">{i === 0 ? "from" : i === path.length - 1 ? "to" : "by way of"}</span>
+                    <Link className="what" to={`/paper/${p.paper_id}`}>{p.title || "Untitled paper"}</Link>
+                    <span className="meta">{[p.publication_year, `cited by ${formatNumber(p.cited_by_count)}`].filter(Boolean).join(" · ")}</span>
+                  </div>
+                </div>
+                {i < path.length - 1 && <p className="via">which {direction(edges, p.paper_id, path[i + 1].paper_id)} ↓</p>}
+              </li>
             ))}
-          </div>
-        </div>
+          </ol>
+        </Section>
       )}
 
-      <div className="card stack gap-3">
-        <div className="section-title">Connection graph</div>
-        <CitationGraph data={result.graph} height={430} />
-        <Legend />
+      {result.graph?.nodes?.length > 0 && (
+        <Section title="The connection, drawn">
+          <CitationGraph data={result.graph} height={430} />
+          <div className="legend">
+            <span><i style={{ "--c": CINNABAR }} />The two papers</span>
+            <span><i style={{ "--c": OCHRE }} />Papers between them, or shared by them</span>
+          </div>
+        </Section>
+      )}
+
+      <div className="two">
+        <Section title="References they share" aside={plural(result.shared_references.length, "paper")}>
+          <Ledger labels={{ title: "Paper", value: "Year" }} variant="slim">
+            {result.shared_references.length ? <SlimPapers papers={result.shared_references} /> : <li className="state"><span>They cite nothing in common here.</span></li>}
+          </Ledger>
+        </Section>
+        <Section title="Papers that cite both" aside={plural(result.co_citations.length, "paper")}>
+          <Ledger labels={{ title: "Paper", value: "Year" }} variant="slim">
+            {result.co_citations.length ? <SlimPapers papers={result.co_citations} /> : <li className="state"><span>No paper here cites both.</span></li>}
+          </Ledger>
+        </Section>
       </div>
-
-      {result.shared_references.length > 0 && (
-        <div className="card stack gap-3">
-          <div className="section-title">Shared references</div>
-          <div className="stack gap-2">
-            {result.shared_references.map((p) => (
-              <Link
-                key={p.paper_id}
-                to={`/paper/${p.paper_id}`}
-                className="row gap-3 hover"
-                style={{ padding: "5px 2px", borderRadius: 8 }}
-              >
-                <span className="grow clamp-1 serif" style={{ fontSize: "var(--t-meta)" }}>{p.title || "Untitled"}</span>
-                <span className="faint" style={{ fontSize: "var(--t-note)", whiteSpace: "nowrap" }}>
-                  {p.publication_year || "-"}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
+// One job: show how two papers are connected. Choosing the second paper runs it.
 export default function Bridge() {
-  const [source, setSource] = useState(null);
-  const [target, setTarget] = useState(null);
-  const [run, setRun] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [get, set] = useUrlState(searchParams, setSearchParams);
+  const from = get("from");
+  const to = get("to");
+  const same = Boolean(from && to && from === to);
 
-  const bridge = useBridge(run?.source, run?.target);
-  const sameTwice = source && target && source.paper_id === target.paper_id;
+  const fromPaper = usePaper(from || undefined);
+  const toPaper = usePaper(to || undefined);
+  const bridge = useBridge(same ? undefined : from || undefined, same ? undefined : to || undefined);
+  const top = useSearch({ limit: 2 });
+  const [a, b] = top.data?.items || [];
 
   return (
-    <div className="page">
-      <div className="container stack gap-6">
-        <div className="stack gap-2">
-          <h1>Bridge Finder</h1>
-          <p className="muted" style={{ maxWidth: 650 }}>
-            Pick two papers. ResearchBridge looks for the shortest citation path between them and the
-            references they share &mdash; the evidence that two lines of work are connected.
-          </p>
-        </div>
-
-        <div className="card stack gap-4">
-          <div className="grid grid-2">
-            <div className="stack gap-2">
-              <div className="field-label">First paper</div>
-              <PaperPicker selected={source} onSelect={setSource} placeholder="Search the first paper..." />
-            </div>
-            <div className="stack gap-2">
-              <div className="field-label">Second paper</div>
-              <PaperPicker selected={target} onSelect={setTarget} placeholder="Search the second paper..." />
-            </div>
+    <div className="container page">
+      <PageHead
+        title="Bridge"
+        summary="Choose two papers to see how they are connected: the shortest chain of citations between them, the references they share, and the papers that cite both."
+      >
+        <div className="bridge-form">
+          <div>
+            <span className="label">From</span>
+            <PaperPicker label="From paper" selected={from ? { paper_id: from, title: fromPaper.data?.title } : null} onSelect={(p) => set({ from: p?.paper_id || "" })} placeholder="Search the first paper" />
           </div>
-          <div className="row gap-3 wrap">
-            <button
-              className="btn primary"
-              disabled={!source || !target || sameTwice}
-              onClick={() => setRun({ source: source.paper_id, target: target.paper_id })}
-            >
-              <RouteIcon size={16} /> Find connections
-            </button>
-            {sameTwice && <span className="faint" style={{ fontSize: "var(--t-note)" }}>Pick two different papers.</span>}
+          <div>
+            <span className="label">To</span>
+            <PaperPicker label="To paper" selected={to ? { paper_id: to, title: toPaper.data?.title } : null} onSelect={(p) => set({ to: p?.paper_id || "" })} placeholder="Search the second paper" />
           </div>
+          <button className="btn" type="button" disabled={!from && !to} onClick={() => set({ from: to, to: from })}>Swap</button>
+          {same && <p className="problem" role="alert">That is the same paper twice. Choose a different second paper.</p>}
         </div>
+      </PageHead>
 
-        {run &&
-          (bridge.isLoading ? (
-            <Loading label="Searching for connections..." />
-          ) : bridge.isError ? (
-            <ErrorState error={bridge.error} />
-          ) : bridge.data ? (
-            <BridgeResult result={bridge.data} />
-          ) : null)}
-      </div>
+      {!from || !to ? (
+        <div className="message" style={{ paddingLeft: 0 }}>
+          <b>Choose {from || to ? "one more paper" : "two papers"}.</b>
+          The result appears as soon as both are chosen.
+          {!from && !to && a && b && (
+            <>
+              <br />
+              <button className="btn" type="button" onClick={() => set({ from: a.paper_id, to: b.paper_id })}>
+                Try the two most cited: {a.title.split(":")[0]} and {b.title.split(":")[0]}
+              </button>
+            </>
+          )}
+        </div>
+      ) : same ? null : bridge.isLoading ? (
+        <Loading label="Following the citations…" />
+      ) : bridge.isError ? (
+        <ErrorState error={bridge.error} label="Couldn't search for a connection" />
+      ) : bridge.data ? (
+        <div style={{ marginTop: 36 }}><Result result={bridge.data} /></div>
+      ) : null}
     </div>
   );
 }

@@ -1,90 +1,73 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Layers, TrendingUp } from "lucide-react";
 
 import { useField } from "../api/hooks";
-import MiniTrend from "../components/MiniTrend.jsx";
+import InkRange from "../components/InkRange.jsx";
+import { IndexList, Ledger, PageHead, PaperRows, Section } from "../components/Page.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
-import { fieldColor, formatNumber } from "../lib/fields";
+import { formatNumber } from "../lib/fields";
+import { fillYears, peakOf } from "../lib/series";
 
-function Stat({ value, label }) {
-  return (
-    <div className="stack">
-      <div className="serif" style={{ fontSize: "var(--t-head)", fontWeight: 600, lineHeight: 1 }}>{value}</div>
-      <div className="faint" style={{ fontSize: "var(--t-note)", marginTop: 5 }}>
-        {label}
-      </div>
-    </div>
-  );
-}
-
+// One field: its size, its growth, its most cited papers and its largest topics,
+// with a way into the full list of each.
 export default function Field() {
   const { name } = useParams();
   const field = useField(name);
 
-  if (field.isLoading)
-    return <div className="page"><div className="container"><Loading /></div></div>;
-  if (field.isError)
-    return <div className="page"><div className="container"><ErrorState error={field.error} /></div></div>;
+  if (field.isLoading) return <div className="container page"><Loading label="Loading the field…" /></div>;
+  if (field.isError) return <div className="container page"><ErrorState error={field.error} label="Couldn't load this field" /></div>;
 
   const f = field.data;
-  const color = fieldColor(f.field_name);
+  const series = fillYears(f.trend);
+  const peak = peakOf(series);
+  const papersHref = `/?field=${encodeURIComponent(f.field_name)}`;
+  const topicsHref = `/topics?field=${encodeURIComponent(f.field_name)}`;
 
   return (
-    <div className="page">
-      <div className="container stack gap-5">
-        <Link to="/topics" className="row gap-2 faint" style={{ fontSize: "var(--t-note)", width: "fit-content" }}>
-          <ArrowLeft size={15} /> Browse topics
-        </Link>
-
-        <div className="card stack gap-4 pad-lg">
-          <div className="row gap-3">
-            <span className="dot" style={{ background: color, width: 14, height: 14, marginTop: 7 }} />
-            <h1 className="serif grow" style={{ lineHeight: 1.12 }}>{f.field_name}</h1>
-          </div>
-          <div className="row gap-6 wrap">
-            <Stat value={formatNumber(f.paper_count)} label="Papers" />
-            <Stat value={formatNumber(f.topic_count)} label="Topics" />
-          </div>
+    <div className="container page">
+      <PageHead
+        trail={[{ to: "/topics", label: "Topics" }, { label: "Field" }]}
+        title={f.field_name}
+        summary={
+          <>
+            <b>{formatNumber(f.paper_count)}</b> papers in this library, filed under <b>{formatNumber(f.topic_count)}</b> topics
+            {peak && <>; the busiest year was <b>{peak.year}</b>, with <b>{formatNumber(peak.value)}</b></>}.
+          </>
+        }
+      >
+        <div className="actions">
+          <Link className="btn" to={papersHref}>Browse its papers</Link>
+          <Link className="btn" to={topicsHref}>Browse its topics</Link>
         </div>
+      </PageHead>
 
-        <div className="grid grid-2">
-          <div className="card stack gap-3">
-            <div className="section-title row gap-2"><TrendingUp size={14} /> Publications by year</div>
-            <MiniTrend data={f.trend} height={220} />
-          </div>
-          <div className="card stack gap-3">
-            <div className="section-title row gap-2"><Layers size={14} /> Leading topics</div>
-            <div className="stack gap-2" style={{ maxHeight: 260, overflowY: "auto" }}>
-              {(f.top_topics || []).map((t) => (
-                <Link
-                  key={t.topic_id}
-                  to={`/topic/${t.topic_id}`}
-                  className="row gap-3 hover"
-                  style={{ padding: "6px 4px", borderRadius: 8 }}
-                >
-                  <span className="grow clamp-1" style={{ fontSize: "var(--t-note)" }}>{t.name}</span>
-                  <span className="badge">{formatNumber(t.paper_count)}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="sections">
+        <Section title="Papers per year">
+          <InkRange series={series} unit="papers" />
+        </Section>
 
-        <div className="card stack gap-3">
-          <div className="section-title">Most cited in this field</div>
-          <div className="stack gap-2">
-            {(f.top_papers || []).map((p) => (
-              <Link
-                key={p.paper_id}
-                to={`/paper/${p.paper_id}`}
-                className="row gap-3 hover"
-                style={{ padding: "7px 4px", borderRadius: 8 }}
-              >
-                <span className="grow clamp-2 serif" style={{ fontSize: "var(--t-meta)" }}>{p.title || "Untitled"}</span>
-                <span className="badge accent" style={{ whiteSpace: "nowrap" }}>{formatNumber(p.cited_by_count)}</span>
-              </Link>
-            ))}
-          </div>
+        <div className="body" style={{ marginTop: 0 }}>
+          <Section title="Most cited" aside={<Link className="link" to={papersHref}>All {formatNumber(f.paper_count)} papers →</Link>} className="list">
+            <Ledger labels={{ title: "Paper", year: "Year", value: "Cited by" }}>
+              <PaperRows papers={f.top_papers || []} />
+            </Ledger>
+          </Section>
+
+          <aside className="margin" aria-label="Its topics">
+            <section>
+              <h2>Largest topics</h2>
+              <IndexList
+                label="Largest topics in this field"
+                items={(f.top_topics || []).map((t) => ({
+                  key: t.topic_id,
+                  to: `/topic/${t.topic_id}`,
+                  label: t.name,
+                  count: formatNumber(t.paper_count),
+                  title: `${formatNumber(t.paper_count)} papers`,
+                }))}
+              />
+              <Link className="link more-link" to={topicsHref}>All {formatNumber(f.topic_count)} topics →</Link>
+            </section>
+          </aside>
         </div>
       </div>
     </div>

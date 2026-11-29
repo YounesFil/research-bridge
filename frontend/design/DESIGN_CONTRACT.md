@@ -1,6 +1,6 @@
 # ResearchBridge design contract: ink and paper
 
-**Status: built.** Approved on 2026-11-29 and implemented in `frontend/src/`.
+**Status: built.** Approved on 2026-11-29 and implemented in `frontend/src/`, every page.
 
 The design was first worked out in a standalone prototype, which was deleted once the theme
 landed; it is in the git history of this folder (`prototype.html`) if a comparison is ever needed.
@@ -341,18 +341,44 @@ figure and ground (the list is the darkest, densest area; the landscape is the p
 6. **Light theme only.**
 7. **The time-of-day greeting** as the page title.
 
-## 14. What was built, and what is left
+## 14. Every other page
 
-Built, in this order: tokens, texture, typeface and shell; the tested page logic; the Papers page
-(replacing the dashboard and the search page); the Trends page; the sweep of every other page
-onto the tokens; the validated palette on the map and the graphs.
+Every page is built from the same few pieces (`src/components/Page.jsx`), so each one reads the
+same way: a breadcrumb, the title, the page said in one sentence of prose with its numbers in
+ink (instead of stat tiles), then sections of ruled ledgers, with a margin index on the right.
 
-Left for later, none of it blocking:
+| Kind | Pages | Shape |
+|---|---|---|
+| Index | Papers, Topics, Authors, Collections | Search, the ledger (largest or most cited first, a stroke for the measure, "Show 30 more"), a margin index that filters it. Filters live in the URL. |
+| Detail | Paper, Author, Topic, Field | Breadcrumb, title, one-sentence summary, an ink drawing of the thing over time, its ledger, a margin index of what it is linked to. |
+| Tool | Graph, Bridge, Reading path | A sentence-shaped form ("From ___ To ___"), results that appear as soon as the form is complete, the answer written out before it is drawn. With nothing chosen, an example to try. |
+
+The ink drawings, all one family:
+
+- **The landscape** (Papers): every field as a range, the year filter.
+- **One range** (`InkRange`: a topic's or field's papers per year, a paper's citations per year):
+  a linear scale, the busiest year marked, a readout under the pointer, and "Show the numbers"
+  for the exact counts.
+- **A career** (`CareerStrip`, Author): one mountain whose height is papers per year, and each
+  paper a moss dot (苔点) on it, larger and in denser ink the more it is cited.
+- **Networks** (Graph, Bridge, a paper's and an author's neighbourhood): dots on a log scale of
+  citations, only the most cited eight and whatever you choose carry a name; the rest name
+  themselves under the pointer.
+- **Paths** (Bridge, Reading path): stops along an ink rail; the papers you chose are cinnabar.
+
+Rules added while building them:
+
+- Suggestion lists (related, similar, might have cited) never show the paper itself and show each
+  title once: OpenAlex holds some papers twice under two ids.
+- Counts say what they count: "Cited by 528 in this library, most cited first", "Show 100 of 528"
+  when the API returns fewer than exist.
+- Anything that cannot be undone asks first, in words, beside the thing (deleting a collection or a
+  note). Taking a paper out of a collection can be put back.
+- A detail page marks its section in the navigation: a paper under Papers, a person under Authors,
+  a topic or field under Topics.
+
+## 15. What is left
 
 - `README.md` and `docs/images/` still show the old dark interface.
-- On a detail page (`/paper/…`, `/author/…`, `/topic/…`, `/field/…`) no navigation item is marked
-  as current.
-- The other list pages (Authors, Topics, a paper's references) still lay their rows out in columns
-  of sections rather than one ruled list like Papers.
-- A sort control for the list and a single papers-per-year-per-field endpoint both need new
+- A sort control for the lists and a single papers-per-year-per-field endpoint both need new
   queries, which the team writes (section 12).

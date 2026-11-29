@@ -1,76 +1,34 @@
-import { Link } from "react-router-dom";
-import { Sparkles } from "lucide-react";
-
 import { useRelatedPapers } from "../api/hooks";
-import { formatNumber } from "../lib/fields";
-import { Loading } from "./ui.jsx";
+import { distinctPapers } from "../lib/page";
+import { Ledger, Row, Section } from "./Page.jsx";
 
-function reasonChips(reasons) {
-  const chips = [];
-  if (reasons.co_citation) chips.push(`co-cited ×${reasons.co_citation}`);
-  if (reasons.shared_references) chips.push(`${reasons.shared_references} shared refs`);
-  if (reasons.topic_overlap) chips.push(`${reasons.topic_overlap} shared topics`);
-  if (reasons.direct) chips.push("direct citation");
-  return chips;
+// Why a paper is recommended, in words.
+function because(reasons) {
+  const out = [];
+  if (reasons.direct) out.push("cites or is cited by it");
+  if (reasons.co_citation) out.push(`cited alongside it ${reasons.co_citation}×`);
+  if (reasons.shared_references) out.push(`${reasons.shared_references} shared references`);
+  if (reasons.topic_overlap) out.push(`${reasons.topic_overlap} shared topics`);
+  return out.join(", ");
 }
 
-function RelatedRow({ item }) {
-  const chips = reasonChips(item.reasons);
-  return (
-    <Link
-      to={`/paper/${item.paper_id}`}
-      className="stack gap-2 hover"
-      style={{ padding: "10px 10px", borderRadius: 10 }}
-    >
-      <div className="row gap-3" style={{ alignItems: "flex-start" }}>
-        <span className="grow clamp-2 serif" style={{ fontSize: "var(--t-meta)" }}>
-          {item.title || "Untitled"}
-        </span>
-        <span className="faint" style={{ fontSize: "var(--t-note)", whiteSpace: "nowrap" }}>
-          {item.publication_year || "-"}
-        </span>
-      </div>
-      <div className="score-track" title={`relatedness ${Math.round(item.score * 100)}%`}>
-        <div className="score-fill" style={{ width: `${Math.max(item.score * 100, 4)}%` }} />
-      </div>
-      <div className="row gap-2 wrap" style={{ fontSize: "var(--t-note)" }}>
-        {chips.map((c) => (
-          <span key={c} className="tag">{c}</span>
-        ))}
-        <span className="faint" style={{ marginLeft: "auto" }}>
-          {formatNumber(item.cited_by_count)} citations
-        </span>
-      </div>
-    </Link>
-  );
-}
-
-// Related-paper recommendations for a single paper, ranked by the blended score.
-export default function RelatedPapers({ paperId, limit = 8 }) {
+// Related by the citation graph: co-citation, shared references, topics, direct links.
+export default function RelatedPapers({ paperId, title, limit = 8 }) {
   const related = useRelatedPapers(paperId, limit);
-  const items = related.data?.items || [];
-
+  const items = distinctPapers(related.data?.items, { paper_id: paperId, title });
   return (
-    <div className="card stack gap-3">
-      <div className="row gap-2" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-        <div className="section-title row gap-2">
-          <Sparkles size={14} /> Related papers
-        </div>
-        <span className="faint" style={{ fontSize: "var(--t-note)" }}>co-citation, shared refs, topics</span>
-      </div>
-      {related.isLoading ? (
-        <Loading />
-      ) : items.length === 0 ? (
-        <p className="muted" style={{ fontSize: "var(--t-note)" }}>
-          No strongly related papers in the dataset yet.
-        </p>
-      ) : (
-        <div className="stack">
-          {items.map((item) => (
-            <RelatedRow key={item.paper_id} item={item} />
-          ))}
-        </div>
-      )}
-    </div>
+    <Section title="Related" aside="by citations and topics">
+      <Ledger labels={{ title: "Paper", value: "Year" }} variant="slim">
+        {related.isLoading ? (
+          <li className="state"><span className="hand">Loading…</span></li>
+        ) : items.length ? (
+          items.map((p, i) => (
+            <Row key={p.paper_id} to={`/paper/${p.paper_id}`} no={i + 1} title={p.title || "Untitled paper"} meta={because(p.reasons || {})} value={p.publication_year || "–"} />
+          ))
+        ) : (
+          <li className="state"><span>Nothing closely related in this library yet.</span></li>
+        )}
+      </Ledger>
+    </Section>
   );
 }

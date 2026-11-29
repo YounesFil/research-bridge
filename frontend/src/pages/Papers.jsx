@@ -3,12 +3,12 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { useFields, useLandscapeData, usePaperPages, useSearch, useStats, useTrends } from "../api/hooks";
 import Landscape from "../components/Landscape.jsx";
-import { formatNumber, shortField } from "../lib/fields";
+import { FieldIndex, Ledger, More, PaperRows } from "../components/Page.jsx";
+import { formatNumber } from "../lib/fields";
 import { Y0, Y1 } from "../lib/landscape";
 import {
   FILTER_KEYS,
   PAGE_SIZE,
-  paperMeta,
   parseFilters,
   statusSentence,
   toSearchParams,
@@ -21,13 +21,6 @@ function greeting() {
   const hour = new Date().getHours();
   if (hour < 5 || hour >= 18) return "tonight?";
   return hour < 12 ? "this morning?" : "this afternoon?";
-}
-
-// A highlighter over the words that were searched for.
-function Marked({ text, query }) {
-  const words = query.trim().split(/\s+/).filter((w) => w.length > 2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (!words.length) return text;
-  return text.split(new RegExp(`(${words.join("|")})`, "gi")).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
 }
 
 // A number field that commits when you leave it or press Enter, so half-typed
@@ -107,8 +100,6 @@ export default function Papers() {
 
   const papers = useMemo(() => (pages.data?.pages || []).flatMap((page) => page.items), [pages.data]);
   const total = pages.data?.pages[0]?.total ?? 0;
-  const mostCitedHere = Math.max(1, ...papers.map((p) => p.cited_by_count || 0));
-  const remaining = total - papers.length;
   const busy = pages.isPending || (pages.isFetching && !pages.isFetchingNextPage);
 
   // --- small pieces of view state
@@ -171,7 +162,7 @@ export default function Papers() {
       </section>
 
       <div className="body">
-        <div className="list">
+        <div className="list hang">
           <div className="tally">
             <span id="tally" role="status">
               {pages.isPending && !reversed ? "Loading papers…" : pages.isError && !papers.length ? "Not loaded" : statusSentence(total, filters)}
@@ -188,8 +179,7 @@ export default function Papers() {
             </span>
           </div>
 
-          <div className="cols" aria-hidden="true"><span>No.</span><span>Paper</span><span>Year</span><span>Cited by</span></div>
-          <ol id="ledger" className={compact ? "ledger compact" : "ledger"} aria-busy={busy}>
+          <Ledger id="ledger" labels={{ title: "Paper", year: "Year", value: "Cited by" }} compact={compact} busy={busy}>
             {pages.isError && !papers.length ? (
               <li className="message error">
                 <b>Couldn&apos;t load papers.</b>The server did not answer. Your search is kept.<br />
@@ -201,59 +191,22 @@ export default function Papers() {
                 <button className="btn" type="button" onClick={() => setSearchParams(new URLSearchParams())}>Clear filters</button>
               </li>
             ) : (
-              papers.map((p, i) => (
-                <li key={p.paper_id}>
-                  <Link className="entry" to={`/paper/${p.paper_id}`}>
-                    <span className="no">{i + 1}</span>
-                    <span>
-                      <span className="title"><Marked text={p.title || "Untitled paper"} query={filters.q} /></span>
-                      <span className="meta">
-                        {paperMeta(p)}
-                        {p.publication_year && <span className="y"> · {p.publication_year}</span>}
-                      </span>
-                    </span>
-                    <span className="year">{p.publication_year}</span>
-                    <span className="cited" title={`Cited by ${formatNumber(p.cited_by_count)} papers`}>
-                      {formatNumber(p.cited_by_count)}
-                      <i style={{ "--w": Math.sqrt((p.cited_by_count || 0) / mostCitedHere).toFixed(3) }} />
-                    </span>
-                  </Link>
-                </li>
-              ))
+              <PaperRows papers={papers} query={filters.q} />
             )}
-          </ol>
-
-          {remaining > 0 && papers.length > 0 && (
-            <div className="more">
-              <button className="btn" type="button" disabled={pages.isFetchingNextPage} onClick={() => pages.fetchNextPage()}>
-                {pages.isFetchingNextPage ? "Loading…" : `Show ${Math.min(PAGE_SIZE, remaining)} more`}
-              </button>
-              <span>{formatNumber(papers.length)} of {formatNumber(total)} shown</span>
-            </div>
-          )}
+          </Ledger>
+          <More query={pages} shown={papers.length} total={total} pageSize={PAGE_SIZE} />
         </div>
 
         <aside className="margin" aria-label="Browse">
           <section className="by-field">
             <h2>Fields</h2>
-            <div
-              className="fields"
-              role="group"
-              aria-label="Filter by field"
-              onPointerOver={(e) => setHoverField(e.target.closest("button")?.dataset.field || "")}
-              onPointerLeave={() => setHoverField("")}
-              onFocus={(e) => setHoverField(e.target.dataset.field || "")}
-              onBlur={() => setHoverField("")}
-            >
-              <button type="button" data-field="" aria-pressed={!filters.field} onClick={() => change({ field: "" })}>
-                <span>All fields</span><small>{stats.data ? formatNumber(stats.data.papers_full) : ""}</small>
-              </button>
-              {(fields.data || []).map((f) => (
-                <button key={f.field_name} type="button" data-field={f.field_name} title={f.field_name} aria-pressed={filters.field === f.field_name} onClick={() => change({ field: f.field_name })}>
-                  <span>{shortField(f.field_name)}</span><small>{formatNumber(f.paper_count)}</small>
-                </button>
-              ))}
-            </div>
+            <FieldIndex
+              fields={fields.data}
+              total={stats.data?.papers_full}
+              value={filters.field}
+              onChange={(field) => change({ field })}
+              onHover={setHoverField}
+            />
           </section>
         </aside>
       </div>

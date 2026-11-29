@@ -74,7 +74,7 @@ button { cursor: pointer; }
 .link, .linkish, .author-link, .link-ext { color: var(--indigo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a { color: inherit; text-decoration: none; }   /* a row or a card is often the link; text links opt in with .link */
 .link:hover, .linkish:hover, .author-link:hover, .link-ext:hover { text-decoration-thickness: 2px; }
-.linkish { border: 0; background: none; padding: 0; cursor: pointer; }
+.linkish { border: 0; background: none; padding: 0; cursor: pointer; min-height: 32px; }   /* a button that reads as a link still gets a finger-sized target */
 ::selection { background: var(--highlight); }
 :focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; border-radius: 3px; }
 mark { background: none; color: inherit; box-shadow: inset 0 -0.55em 0 var(--highlight); }
@@ -185,11 +185,11 @@ a:hover .sun-label { fill: var(--indigo); text-decoration: underline; }
 .seg button:focus-visible { outline-offset: -3px; }
 
 /* hairlines, no cards. Columns are labelled once, at the top. */
-.cols, .entry { display: grid; grid-template-columns: 40px minmax(0, 1fr) 52px 128px; column-gap: 24px; }
+.cols, .entry { display: grid; grid-template-columns: var(--cols, 40px minmax(0, 1fr) 52px 128px); column-gap: 24px; }
 /* on a wide page the numbers hang in the margin, so titles line up with the heading and the search box */
-@media (min-width: 1340px) { .cols, .ledger { margin-left: -64px; } .message { padding-left: 64px; } }
+@media (min-width: 1340px) { .hang .cols, .hang .ledger { margin-left: -64px; } }
 .cols { margin-top: 10px; padding: 0 8px 5px 0; font-size: var(--t-note); color: var(--ink-soft); }
-.cols span:first-child, .cols span:nth-child(3), .cols span:last-child { text-align: right; }
+.cols .c-no, .cols .c-year, .cols .c-val { text-align: right; }
 .ledger { position: relative; border-top: 1px solid var(--rule-strong); transition: opacity 0.12s 0.15s; }
 .ledger[aria-busy="true"] { opacity: 0.5; }
 .entry { align-items: baseline; padding: 8px 8px 7px 0; border-bottom: 1px solid var(--rule); color: inherit; text-decoration: none; }
@@ -286,6 +286,7 @@ a:hover .sun-label { fill: var(--indigo); text-decoration: underline; }
 
 [hidden] { display: none !important; }
 @media (max-width: 900px) {
+  :root { --t-page: 32px; }   /* titles take three lines less on a phone */
   .hero { display: flex; flex-direction: column; padding-top: 24px; }
   .opening { order: 1; min-height: 0; pointer-events: auto; }
   .scroll { order: 2; position: static; width: 100%; height: 118px; margin-top: 10px; }
@@ -294,6 +295,7 @@ a:hover .sun-label { fill: var(--indigo); text-decoration: underline; }
   .try { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
   .nav, .try, .fields { scrollbar-width: none; }   /* the clipped last item is the cue to swipe */
   .years input, .atleast input, .seg button, .try button, .tally .linkish { height: 44px; min-height: 44px; }
+  .linkish { min-height: 44px; }
   .nav a { padding: 12px 0; }
   .nav { order: 3; }
   .masthead .search-trigger { order: 2; margin-left: auto; min-height: 44px; }   /* beside the name, so the nav keeps one row */
@@ -310,8 +312,8 @@ a:hover .sun-label { fill: var(--indigo); text-decoration: underline; }
   .by-field h2 { display: none; }
   .fields { display: flex; gap: 24px; overflow-x: auto; margin: 0 -14px; padding: 6px 14px; }  /* one swipeable row */
   .fields button { width: auto; gap: 6px; white-space: nowrap; flex: none; min-height: 44px; }
-  .cols, .entry { grid-template-columns: 26px minmax(0, 1fr) 84px; column-gap: 18px; }
-  .cols span:nth-child(3), .entry .year { display: none; }
+  .cols, .entry { grid-template-columns: var(--cols-m, 26px minmax(0, 1fr) 84px); column-gap: 18px; }
+  .cols .c-year, .entry .year { display: none; }
   .entry .meta .y { display: inline; }
   .nav { margin: 0 -14px; padding: 0 14px 4px; gap: 20px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; width: calc(100% + 28px); }
   .message { padding-left: 44px; }
@@ -422,4 +424,167 @@ details.dropdown > summary::-webkit-details-marker { display: none; }
   --border: var(--rule); --border-strong: var(--rule-strong);
   --radius-sm: var(--radius); --radius-pill: var(--radius); --shadow: none; --shadow-lg: none;
   --font-sans: var(--font); --font-serif: var(--font);
+}
+
+
+/* ================================================================
+   10. EVERY PAGE: a head, sections, ledgers, margin indexes, ink charts
+   ================================================================ */
+/* The head: where you are, what this is, and the page said in one sentence. */
+.head { max-width: 920px; }
+.kicker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 10px; font-size: var(--t-meta); color: var(--ink-soft); }
+.kicker a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.kicker a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.kicker .gt { color: var(--ink-faint); }
+.summary { margin-top: 14px; max-width: 66ch; font-size: var(--t-entry); line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+.summary b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.byline { margin-top: 14px; max-width: 80ch; font-size: var(--t-body); line-height: 1.6; color: var(--ink-soft); }
+.outlinks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-top: 12px; font-size: var(--t-meta); color: var(--ink-soft); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }
+
+/* A search box for an index page: the same shape as the one on Papers, one size down. */
+.find { position: relative; margin-top: 24px; max-width: 560px; }
+.find svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; color: var(--ink-faint); pointer-events: none; }
+.find input { width: 100%; height: 46px; padding: 0 14px 0 42px; font-size: var(--t-body); background: var(--sheet); border: 1.5px solid var(--ink); border-radius: var(--radius); }
+.find input::placeholder { color: var(--ink-faint); font-style: italic; opacity: 1; }
+
+/* Sections: a heading, then a hairline drawn by whatever comes next. */
+.sections { display: grid; gap: 56px; margin-top: 44px; }
+.sect-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 20px; flex-wrap: wrap; margin-bottom: 8px; }
+.sect-head h2 { font-size: var(--t-head); font-weight: 500; }
+.sect-head .aside { font-size: var(--t-note); color: var(--ink-soft); }
+.rule-top { border-top: 1px solid var(--rule-strong); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.body.wide-margin { grid-template-columns: minmax(0, 1fr) 290px; }
+
+/* Ledger variants: the same rows everywhere, with fewer columns where there is less room. */
+.lg.no-year { --cols: 40px minmax(0, 1fr) 128px; }
+.lg.slim { --cols: 24px minmax(0, 1fr) 44px; --cols-m: 24px minmax(0, 1fr) 44px; }
+.lg.slim .cols, .lg.slim .entry { column-gap: 14px; }
+.lg.slim .entry { padding: 7px 4px 6px 0; }
+.lg.slim .entry .no { font-size: var(--t-note); }
+.lg.slim .entry .title { font-size: var(--t-body); font-weight: 500; line-height: 1.32; }
+.lg.slim .entry .meta { font-size: var(--t-note); }
+.lg.slim .entry .cited { font-size: var(--t-meta); color: var(--ink-soft); }
+.lg.slim .entry .meta .y { display: none; }
+.lg.with-action { --cols: 40px minmax(0, 1fr) 52px 84px; --cols-m: 26px minmax(0, 1fr) 84px; }
+.entry .cited small { display: block; font-size: var(--t-note); color: var(--ink-soft); }
+.entry .act { text-align: right; }
+.entry .remove { border: 0; background: none; min-height: 32px; padding: 0 2px; color: var(--ink-soft); font-size: var(--t-meta); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+.entry .remove:hover { color: var(--cinnabar); text-decoration-color: currentColor; }
+.toggle-all { margin-top: 12px; font-size: var(--t-meta); }
+
+/* A margin index: a name and its count on one line, like the field list on Papers. */
+.margin section + section { margin-top: 40px; }
+.index li > a, .index li > button { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; width: 100%; min-height: 32px; padding: 5px 0; border: 0; background: none; text-align: left; line-height: 1.3; color: var(--ink-soft); text-decoration: none; }
+.index li > a:hover, .index li > button:hover { color: var(--ink); }
+.index li > a:hover span, .index li > button:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.index li > button span { position: relative; display: inline-block; }
+.index small { font-size: var(--t-note); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.index li > button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.index li > button[aria-pressed="true"] span::after {
+  content: ""; position: absolute; inset: -4px -12px -5px -12px; pointer-events: none; background: var(--cinnabar);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 44' preserveAspectRatio='none'><path d='M16 26 C8 11 40 3 68 4 C98 5 116 13 112 24 C108 37 72 41 46 40 C20 39 4 33 9 20 C13 11 30 6 46 6' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") center / 100% 100% no-repeat;
+}
+.margin .more-link { display: inline-block; margin-top: 10px; font-size: var(--t-meta); }
+.margin .note { font-size: var(--t-meta); font-style: italic; line-height: 1.5; color: var(--ink-soft); }
+.margin .note + .note { margin-top: 10px; }
+
+/* Facts about one thing, label above value. */
+.facts { display: grid; gap: 14px; margin: 0; }
+.facts div { min-width: 0; }
+.facts dt { font-size: var(--t-note); color: var(--ink-soft); }
+.facts dd { margin: 2px 0 0; font-size: var(--t-body); line-height: 1.45; overflow-wrap: anywhere; }
+.facts dd small { display: block; font-size: var(--t-note); color: var(--ink-soft); }
+.facts .oa { color: var(--malachite); }
+
+/* One series per year, drawn in ink like a single range of the landscape. */
+.ink { border-top: 1px solid var(--rule-strong); padding-top: 10px; }
+.ink svg { display: block; width: 100%; height: var(--h, 150px); overflow: visible; touch-action: pan-y; }
+.ink .ridge { fill: none; stroke: var(--ink); stroke-width: 1.25; stroke-linejoin: round; }
+.ink .peak { fill: var(--ink); }
+.ink .peak-label { font: italic 13.5px var(--font); fill: var(--ink-soft); paint-order: stroke; stroke: rgb(var(--mist)); stroke-width: 4px; stroke-linejoin: round; }
+.ink .axis line { stroke: var(--ink-faint); stroke-opacity: 0.55; }
+.ink .axis text { font: 13.5px var(--font); fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.ink .hair { stroke: var(--ink); stroke-dasharray: 2 3; opacity: 0.55; }
+.ink figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; min-height: 26px; margin-top: 6px; font-size: var(--t-note); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.numbers summary { cursor: pointer; color: var(--indigo); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; list-style: none; }
+.numbers summary::-webkit-details-marker { display: none; }
+.numbers[open] summary { margin-bottom: 8px; }
+.numbers dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 2px 20px; margin: 0; }
+.numbers dl div { display: flex; justify-content: space-between; gap: 8px; }
+.numbers dt { color: var(--ink-soft); }
+.numbers dd { margin: 0; color: var(--ink); }
+
+/* An author's papers as ink dots along the years: where the work, and the attention, fell. */
+.career svg { display: block; width: 100%; overflow: visible; }
+.career .paper { fill: var(--ink); cursor: pointer; transition: fill-opacity 0.12s; }
+.career .paper.on { stroke: var(--ink); stroke-width: 1.5; stroke-opacity: 0.5; }
+
+/* The reader's own words, in indigo, like notes in a margin. */
+.notes textarea { width: 100%; min-height: 84px; padding: 8px 10px; resize: vertical; line-height: 1.5; background: var(--sheet); border: 1px solid var(--ink-faint); border-radius: var(--radius); }
+.notes textarea::placeholder { color: var(--ink-faint); font-style: italic; }
+.notes .note { position: relative; margin-top: 16px; padding-left: 20px; color: var(--indigo); font-style: italic; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notes .note::before { content: "↳"; position: absolute; left: 0; font-style: normal; }
+.notes .note-tools { display: flex; gap: 14px; margin-top: 4px; font-size: var(--t-note); font-style: normal; }
+.notes .note-tools .linkish { color: var(--ink-soft); }
+.notes form .row { margin-top: 8px; }
+
+/* Steps along an ink rail: a reading path, or the chain between two papers. */
+.steps { position: relative; }
+.steps::before { content: ""; position: absolute; left: 15px; top: 24px; bottom: 24px; border-left: 1px solid var(--rule-strong); }
+.step { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 20px; padding: 12px 0; }
+.step .stop { position: relative; z-index: 1; width: 31px; height: 31px; margin-top: 2px; border-radius: 50%; display: grid; place-items: center; background: var(--paper); border: 1px solid var(--ink-faint); font-size: var(--t-note); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.step.chosen .stop { background: var(--cinnabar); border-color: var(--cinnabar); color: #fffaf0; }
+.step .role { font-size: var(--t-note); font-style: italic; color: var(--ink-soft); }
+.step .what { display: block; font-size: var(--t-entry); font-weight: 550; line-height: 1.3; color: var(--ink); text-decoration: none; }
+.step .what:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.step .meta { display: block; margin-top: 2px; font-size: var(--t-meta); color: var(--ink-soft); }
+.step .why { margin-top: 4px; max-width: 70ch; font-size: var(--t-meta); font-style: italic; color: var(--ink-soft); }
+.via { position: relative; z-index: 1; padding-left: 52px; font-size: var(--t-note); font-style: italic; color: var(--ink-soft); }
+
+/* A sentence-shaped form: From ___ to ___ [Find]. */
+.bridge-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 14px 18px; align-items: end; margin-top: 24px; }
+.bridge-form .label { display: block; margin-bottom: 6px; font-size: var(--t-meta); color: var(--ink-soft); }
+.bridge-form .problem { grid-column: 1 / -1; color: var(--cinnabar); font-size: var(--t-meta); }
+
+/* Picking one paper. */
+.picker { position: relative; }
+.picker > svg { position: absolute; left: 13px; top: 22px; translate: 0 -50%; width: 17px; height: 17px; color: var(--ink-faint); pointer-events: none; }
+.picker input { width: 100%; height: 44px; padding: 0 12px 0 38px; background: var(--sheet); border: 1px solid var(--ink-faint); border-radius: var(--radius); }
+.picker input::placeholder { color: var(--ink-faint); font-style: italic; opacity: 1; }
+.picker .slip { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; max-height: 320px; overflow-y: auto; padding: 4px; }
+.picker-item { display: block; width: 100%; text-align: left; padding: 7px 9px; border: 0; border-radius: 3px; background: transparent; }
+.picker-item:hover, .picker-item[aria-selected="true"] { background: var(--wash); }
+.picker-item b { display: block; font-weight: 500; line-height: 1.3; }
+.picker-item small { display: block; font-size: var(--t-note); color: var(--ink-soft); }
+.picker-empty { padding: 9px; color: var(--ink-soft); font-size: var(--t-meta); }
+.picked { display: flex; align-items: baseline; gap: 14px; min-height: 44px; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--ink-faint); border-radius: var(--radius); }
+.picked b { flex: 1; min-width: 0; font-weight: 550; line-height: 1.3; }
+
+/* Asking before something cannot be undone. */
+.confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 10px 0; font-size: var(--t-meta); }
+.btn.danger-solid { border-color: var(--cinnabar); color: var(--cinnabar); }
+.btn.danger-solid:hover { background: rgba(168, 50, 31, 0.08); }
+.status-line { min-height: 28px; margin-top: 8px; font-size: var(--t-meta); color: var(--ink-soft); }
+.inline-form { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.inline-form input { flex: 1; min-width: 0; height: 40px; padding: 0 10px; background: var(--sheet); border: 1px solid var(--ink-faint); border-radius: var(--radius); }
+.inline-form input::placeholder { color: var(--ink-faint); font-style: italic; opacity: 1; }
+
+/* Graphs sit on the bare paper between two hairlines. */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: var(--t-note); color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+
+/* Phones. Kept last so it wins over every rule above it. */
+@media (max-width: 900px) {
+  .margin > section { order: 3; }               /* after the main column, unless it leads */
+  .margin > .lead, .margin > .by-field { order: 1; }
+  .sections { gap: 44px; margin-top: 32px; }
+  .three, .two { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .bridge-form, .bridge-form[style] { grid-template-columns: minmax(0, 1fr) !important; }
+  .body.wide-margin { grid-template-columns: minmax(0, 1fr); }
+  .margin section + section, .margin > section:first-child { margin-top: 36px; }
+  .margin .lead { margin-top: 0; }
+  .btn.sm, .inline-form input { min-height: 44px; }
 }

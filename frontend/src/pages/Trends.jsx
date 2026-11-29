@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { useCrossField, useFields, useInfluential, useStats, useTrends } from "../api/hooks";
+import { PageHead } from "../components/Page.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { formatNumber, shortField } from "../lib/fields";
 import { Y0, Y1 } from "../lib/landscape";
@@ -89,18 +90,17 @@ export default function Trends() {
 
   return (
     <div className="container trends">
-      <header>
-        <h1>Trends</h1>
-        <p className="intro">
-          {stats.data ? (
+      <PageHead
+        title="Trends"
+        summary={
+          stats.data ? (
             <>
               <b>{formatNumber(stats.data.papers_full)}</b> papers, <b>{formatNumber(stats.data.citations)}</b> citations between them,{" "}
-              <b>{formatNumber(stats.data.authors)}</b> authors and <b>{formatNumber(stats.data.topics)}</b> topics.{" "}
+              <b>{formatNumber(stats.data.authors)}</b> authors and <b>{formatNumber(stats.data.topics)}</b> topics. These are the exact numbers behind the landscape on the Papers page.
             </>
-          ) : null}
-          These are the exact numbers behind the landscape on the Papers page.
-        </p>
-      </header>
+          ) : "The exact numbers behind the landscape on the Papers page."
+        }
+      />
 
       <div className="two">
         <section>

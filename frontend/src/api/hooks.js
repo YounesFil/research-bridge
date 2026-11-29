@@ -32,6 +32,21 @@ export const usePaperPages = (filters) =>
     enabled: !yearsReversed(filters),
   });
 
+// Any list the API pages with { total, items }: more are appended on request,
+// and the previous list stays up while a new one loads.
+export const usePaged = (key, fetchPage, { pageSize = 30, enabled = true } = {}) =>
+  useInfiniteQuery({
+    queryKey: key,
+    queryFn: ({ pageParam }) => fetchPage({ limit: pageSize, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const shown = pages.reduce((n, page) => n + page.items.length, 0);
+      return shown < last.total ? shown : undefined;
+    },
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
 // Papers per year for every field, for the landscape. One request per field,
 // three at a time: the API's connection pool holds five and a larger burst
 // exhausts it.

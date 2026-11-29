@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { Search } from "lucide-react";
 
 import CommandPalette from "./CommandPalette.jsx";
@@ -7,7 +7,7 @@ import CommandPalette from "./CommandPalette.jsx";
 // Three groups: browse, tools, yours. Words only; a hint says what each tool is for.
 const GROUPS = [
   [
-    { to: "/", label: "Papers", end: true },
+    { to: "/", label: "Papers" },
     { to: "/authors", label: "Authors" },
     { to: "/topics", label: "Topics" },
     { to: "/trends", label: "Trends" },
@@ -45,7 +45,23 @@ function openSearch() {
   window.dispatchEvent(new Event("rb:open-search"));
 }
 
+// Which navigation item a page belongs to: a paper lives under Papers, a
+// person under Authors, a topic or a field under Topics.
+const SECTION = [
+  [/^\/(paper|search)?(\/|$)/, "/"],
+  [/^\/authors?(\/|$)/, "/authors"],
+  [/^\/(topics?|field)(\/|$)/, "/topics"],
+  [/^\/trends(\/|$)/, "/trends"],
+  [/^\/map(\/|$)/, "/map"],
+  [/^\/graph(\/|$)/, "/graph"],
+  [/^\/bridge(\/|$)/, "/bridge"],
+  [/^\/reading-path(\/|$)/, "/reading-path"],
+  [/^\/collections(\/|$)/, "/collections"],
+];
+
 export default function Layout({ children }) {
+  const { pathname } = useLocation();
+  const section = SECTION.find(([pattern]) => pattern.test(pathname))?.[1];
   return (
     <>
       <a className="skip" href="#main">Skip to the content</a>
@@ -60,8 +76,8 @@ export default function Layout({ children }) {
             {GROUPS.map((group, i) => (
               <Fragment key={group[0].to}>
                 {i > 0 && <span className="sep" aria-hidden="true" />}
-                {group.map(({ to, label, end, hint }) => (
-                  <NavLink key={to} to={to} end={end} title={hint}>{label}</NavLink>
+                {group.map(({ to, label, hint }) => (
+                  <Link key={to} to={to} title={hint} aria-current={section === to ? "page" : undefined}>{label}</Link>
                 ))}
               </Fragment>
             ))}

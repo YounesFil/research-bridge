@@ -23,17 +23,17 @@ function RelatedRow({ item }) {
       style={{ padding: "10px 10px", borderRadius: 10 }}
     >
       <div className="row gap-3" style={{ alignItems: "flex-start" }}>
-        <span className="grow clamp-2 serif" style={{ fontSize: 14.5 }}>
+        <span className="grow clamp-2 serif" style={{ fontSize: "var(--t-meta)" }}>
           {item.title || "Untitled"}
         </span>
-        <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+        <span className="faint" style={{ fontSize: "var(--t-note)", whiteSpace: "nowrap" }}>
           {item.publication_year || "-"}
         </span>
       </div>
       <div className="score-track" title={`relatedness ${Math.round(item.score * 100)}%`}>
         <div className="score-fill" style={{ width: `${Math.max(item.score * 100, 4)}%` }} />
       </div>
-      <div className="row gap-2 wrap" style={{ fontSize: 11.5 }}>
+      <div className="row gap-2 wrap" style={{ fontSize: "var(--t-note)" }}>
         {chips.map((c) => (
           <span key={c} className="tag">{c}</span>
         ))}
@@ -56,12 +56,12 @@ export default function RelatedPapers({ paperId, limit = 8 }) {
         <div className="section-title row gap-2">
           <Sparkles size={14} /> Related papers
         </div>
-        <span className="faint" style={{ fontSize: 11.5 }}>co-citation, shared refs, topics</span>
+        <span className="faint" style={{ fontSize: "var(--t-note)" }}>co-citation, shared refs, topics</span>
       </div>
       {related.isLoading ? (
         <Loading />
       ) : items.length === 0 ? (
-        <p className="muted" style={{ fontSize: 13.5 }}>
+        <p className="muted" style={{ fontSize: "var(--t-note)" }}>
           No strongly related papers in the dataset yet.
         </p>
       ) : (

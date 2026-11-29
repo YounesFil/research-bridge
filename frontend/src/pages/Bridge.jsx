@@ -7,28 +7,29 @@ import CitationGraph from "../components/CitationGraph.jsx";
 import PaperPicker from "../components/PaperPicker.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { formatNumber } from "../lib/fields";
+import { AZURITE, CINNABAR, OCHRE } from "../lib/palette";
 
 function SummaryStat({ label, value }) {
   return (
     <div className="card stack gap-2">
-      <span className="faint" style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: ".08em" }}>
+      <span className="faint" style={{ fontSize: "var(--t-note)" }}>
         {label}
       </span>
-      <span className="serif" style={{ fontSize: 24 }}>{value}</span>
+      <span className="serif" style={{ fontSize: "var(--t-head)" }}>{value}</span>
     </div>
   );
 }
 
 function Legend() {
   const items = [
-    ["var(--accent)", "Source / target"],
-    ["#f5a524", "Shared reference"],
-    ["#60a5fa", "Intermediate"],
+    [CINNABAR, "Source / target"],
+    [OCHRE, "Shared reference"],
+    [AZURITE, "Intermediate"],
   ];
   return (
     <div className="row gap-4 wrap">
       {items.map(([c, l]) => (
-        <span key={l} className="row gap-2 faint" style={{ fontSize: 12 }}>
+        <span key={l} className="row gap-2 faint" style={{ fontSize: "var(--t-note)" }}>
           <span className="dot" style={{ background: c }} /> {l}
         </span>
       ))}
@@ -50,7 +51,7 @@ function BridgeResult({ result }) {
       </div>
 
       {result.message && (
-        <div className="card muted" style={{ fontSize: 14 }}>{result.message}</div>
+        <div className="card muted" style={{ fontSize: "var(--t-meta)" }}>{result.message}</div>
       )}
 
       {hasPath && (
@@ -90,8 +91,8 @@ function BridgeResult({ result }) {
                 className="row gap-3 hover"
                 style={{ padding: "5px 2px", borderRadius: 8 }}
               >
-                <span className="grow clamp-1 serif" style={{ fontSize: 14 }}>{p.title || "Untitled"}</span>
-                <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+                <span className="grow clamp-1 serif" style={{ fontSize: "var(--t-meta)" }}>{p.title || "Untitled"}</span>
+                <span className="faint" style={{ fontSize: "var(--t-note)", whiteSpace: "nowrap" }}>
                   {p.publication_year || "-"}
                 </span>
               </Link>
@@ -115,7 +116,7 @@ export default function Bridge() {
     <div className="page">
       <div className="container stack gap-6">
         <div className="stack gap-2">
-          <h1 style={{ fontSize: 24 }}>Bridge Finder</h1>
+          <h1>Bridge Finder</h1>
           <p className="muted" style={{ maxWidth: 650 }}>
             Pick two papers. ResearchBridge looks for the shortest citation path between them and the
             references they share &mdash; the evidence that two lines of work are connected.
@@ -141,7 +142,7 @@ export default function Bridge() {
             >
               <RouteIcon size={16} /> Find connections
             </button>
-            {sameTwice && <span className="faint" style={{ fontSize: 13 }}>Pick two different papers.</span>}
+            {sameTwice && <span className="faint" style={{ fontSize: "var(--t-note)" }}>Pick two different papers.</span>}
           </div>
         </div>
 

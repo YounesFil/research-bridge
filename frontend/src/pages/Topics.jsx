@@ -12,7 +12,7 @@ function Pager({ page, pages, onPage }) {
   return (
     <div className="row gap-3">
       <button className="btn sm" disabled={page === 0} onClick={() => onPage(page - 1)}>Prev</button>
-      <span className="faint" style={{ fontSize: 13 }}>{page + 1} / {pages}</span>
+      <span className="faint" style={{ fontSize: "var(--t-note)" }}>{page + 1} / {pages}</span>
       <button className="btn sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Next</button>
     </div>
   );
@@ -23,11 +23,11 @@ function TopicCard({ topic }) {
     <Link to={`/topic/${topic.topic_id}`} className="card hover stack gap-3">
       <div className="row gap-3">
         <span className="dot" style={{ background: fieldColor(topic.field_name), width: 10, height: 10, marginTop: 6 }} />
-        <h3 className="serif clamp-2 grow" style={{ fontSize: 15.5 }}>{topic.name}</h3>
+        <h3 className="serif clamp-2 grow" style={{ fontSize: "var(--t-meta)" }}>{topic.name}</h3>
       </div>
       <div className="stack gap-2">
         {topic.field_name && (
-          <span className="faint" style={{ fontSize: 12.5 }}>
+          <span className="faint" style={{ fontSize: "var(--t-note)" }}>
             {topic.field_name}{topic.subfield_name ? ` · ${topic.subfield_name}` : ""}
           </span>
         )}
@@ -66,7 +66,7 @@ export default function Topics() {
     <div className="page">
       <div className="container stack gap-6">
         <div className="stack gap-2">
-          <h1 style={{ fontSize: 24 }}>Topics</h1>
+          <h1>Topics</h1>
           <p className="muted">
             Research topics from the OpenAlex taxonomy. Each one gathers the papers that work on it, how
             it has grown, and the topics it overlaps with.
@@ -109,7 +109,7 @@ export default function Topics() {
         ) : (
           <>
             <div className="row" style={{ justifyContent: "space-between" }}>
-              <span className="muted" style={{ fontSize: 13.5 }}>
+              <span className="muted" style={{ fontSize: "var(--t-note)" }}>
                 {formatNumber(total)} topic{total === 1 ? "" : "s"}
               </span>
               {pages > 1 && <Pager page={page} pages={pages} onPage={setPage} />}

@@ -9,17 +9,15 @@ import {
 
 import { formatNumber } from "../lib/fields";
 
-function makeTooltip(unit) {
-  return function TrendTooltip({ active, payload }) {
-    if (!active || !payload?.length) return null;
-    const row = payload[0];
-    return (
-      <div className="card" style={{ padding: "7px 10px", fontSize: 12.5 }}>
-        <div style={{ color: "var(--text)" }}>{row.payload.year}</div>
-        <div className="muted">{formatNumber(row.value)} {unit}</div>
-      </div>
-    );
-  };
+function TrendTooltip({ active, payload, unit }) {
+  if (!active || !payload?.length) return null;
+  const row = payload[0];
+  return (
+    <div className="slip">
+      <div>{row.payload.year}</div>
+      <div className="muted">{formatNumber(row.value)} {unit}</div>
+    </div>
+  );
 }
 
 // A compact per-year area chart. Defaults to publications; pass dataKey/unit to
@@ -34,42 +32,36 @@ export default function MiniTrend({
   const rows = (data || []).filter((d) => d.year >= since);
   if (rows.length < 2) {
     return (
-      <div className="faint center" style={{ fontSize: 13, padding: "32px 0" }}>
+      <div className="faint center" style={{ fontSize: "var(--t-note)", padding: "32px 0" }}>
         Not enough dated data to chart a trend.
       </div>
     );
   }
-  const Tip = makeTooltip(unit);
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={rows} margin={{ left: -20, right: 10, top: 6, bottom: 0 }}>
-        <defs>
-          <linearGradient id={`fill-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.35} />
-            <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
+      <AreaChart data={rows} margin={{ left: -14, right: 10, top: 6, bottom: 0 }}>
         <XAxis
           dataKey="year"
-          tick={{ fill: "var(--text-faint)", fontSize: 11 }}
+          tick={{ fill: "var(--ink-soft)", fontSize: 13.5 }}
           axisLine={false}
           tickLine={false}
           minTickGap={26}
         />
         <YAxis
-          tick={{ fill: "var(--text-faint)", fontSize: 11 }}
+          tick={{ fill: "var(--ink-soft)", fontSize: 13.5 }}
           axisLine={false}
           tickLine={false}
-          width={38}
+          width={44}
           allowDecimals={false}
         />
-        <Tooltip content={<Tip />} cursor={{ stroke: "var(--border-strong)" }} />
+        <Tooltip content={<TrendTooltip unit={unit} />} cursor={{ stroke: "var(--rule-strong)" }} />
         <Area
           type="monotone"
           dataKey={dataKey}
-          stroke="var(--accent)"
-          strokeWidth={2}
-          fill={`url(#fill-${dataKey})`}
+          stroke="var(--ink)"
+          strokeWidth={1.5}
+          fill="var(--ink)"
+          fillOpacity={0.09}
         />
       </AreaChart>
     </ResponsiveContainer>

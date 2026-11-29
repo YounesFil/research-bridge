@@ -9,8 +9,8 @@ import { fieldColor, formatNumber } from "../lib/fields";
 function Stat({ value, label }) {
   return (
     <div className="stack">
-      <div className="serif" style={{ fontSize: 26, fontWeight: 600, lineHeight: 1 }}>{value}</div>
-      <div className="faint" style={{ fontSize: 11.5, textTransform: "uppercase", letterSpacing: ".08em", marginTop: 5 }}>
+      <div className="serif" style={{ fontSize: "var(--t-head)", fontWeight: 600, lineHeight: 1 }}>{value}</div>
+      <div className="faint" style={{ fontSize: "var(--t-note)", marginTop: 5 }}>
         {label}
       </div>
     </div>
@@ -32,14 +32,14 @@ export default function Field() {
   return (
     <div className="page">
       <div className="container stack gap-5">
-        <Link to="/topics" className="row gap-2 faint" style={{ fontSize: 13.5, width: "fit-content" }}>
+        <Link to="/topics" className="row gap-2 faint" style={{ fontSize: "var(--t-note)", width: "fit-content" }}>
           <ArrowLeft size={15} /> Browse topics
         </Link>
 
         <div className="card stack gap-4 pad-lg">
           <div className="row gap-3">
             <span className="dot" style={{ background: color, width: 14, height: 14, marginTop: 7 }} />
-            <h1 className="serif grow" style={{ fontSize: 28, lineHeight: 1.12 }}>{f.field_name}</h1>
+            <h1 className="serif grow" style={{ lineHeight: 1.12 }}>{f.field_name}</h1>
           </div>
           <div className="row gap-6 wrap">
             <Stat value={formatNumber(f.paper_count)} label="Papers" />
@@ -62,7 +62,7 @@ export default function Field() {
                   className="row gap-3 hover"
                   style={{ padding: "6px 4px", borderRadius: 8 }}
                 >
-                  <span className="grow clamp-1" style={{ fontSize: 13.5 }}>{t.name}</span>
+                  <span className="grow clamp-1" style={{ fontSize: "var(--t-note)" }}>{t.name}</span>
                   <span className="badge">{formatNumber(t.paper_count)}</span>
                 </Link>
               ))}
@@ -80,7 +80,7 @@ export default function Field() {
                 className="row gap-3 hover"
                 style={{ padding: "7px 4px", borderRadius: 8 }}
               >
-                <span className="grow clamp-2 serif" style={{ fontSize: 14 }}>{p.title || "Untitled"}</span>
+                <span className="grow clamp-2 serif" style={{ fontSize: "var(--t-meta)" }}>{p.title || "Untitled"}</span>
                 <span className="badge accent" style={{ whiteSpace: "nowrap" }}>{formatNumber(p.cited_by_count)}</span>
               </Link>
             ))}

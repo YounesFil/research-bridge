@@ -27,16 +27,16 @@ function Step({ step, last }) {
       <div className="card stack gap-2 grow" style={{ marginBottom: 14 }}>
         <div className="row gap-3 wrap" style={{ justifyContent: "space-between" }}>
           <span className={role.cls}>{role.label}</span>
-          <span className="faint" style={{ fontSize: 12 }}>
+          <span className="faint" style={{ fontSize: "var(--t-note)" }}>
             {step.publication_year || "-"}
             {" · "}
             {formatNumber(step.cited_by_count)} citations
           </span>
         </div>
-        <Link to={`/paper/${step.paper_id}`} className="serif clamp-2" style={{ fontSize: 15.5 }}>
+        <Link to={`/paper/${step.paper_id}`} className="serif clamp-2" style={{ fontSize: "var(--t-meta)" }}>
           {step.title || "Untitled"}
         </Link>
-        <p className="faint" style={{ fontSize: 12.5 }}>{step.reason}</p>
+        <p className="faint" style={{ fontSize: "var(--t-note)" }}>{step.reason}</p>
       </div>
     </div>
   );
@@ -59,7 +59,7 @@ export default function ReadingPath() {
     <div className="page">
       <div className="container stack gap-6">
         <div className="stack gap-2">
-          <h1 className="row gap-3" style={{ fontSize: 24 }}>
+          <h1 className="row gap-3">
             <BookOpen size={22} className="faint" /> Reading path
           </h1>
           <p className="muted" style={{ maxWidth: 660 }}>
@@ -94,7 +94,7 @@ export default function ReadingPath() {
             <ErrorState error={path.error} />
           ) : path.data ? (
             <div className="stack gap-4">
-              <div className="card muted" style={{ fontSize: 14 }}>{path.data.note}</div>
+              <div className="card muted" style={{ fontSize: "var(--t-meta)" }}>{path.data.note}</div>
               <div className="stack">
                 {path.data.steps.map((s, i) => (
                   <Step key={s.paper_id} step={s} last={i === path.data.steps.length - 1} />

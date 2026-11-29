@@ -61,7 +61,7 @@ export default function GraphExplorer() {
     <div className="page">
       <div className="container stack gap-5">
         <div className="stack gap-2">
-          <h1 style={{ fontSize: 24 }}>Graph Explorer</h1>
+          <h1>Graph Explorer</h1>
           <p className="muted" style={{ maxWidth: 640 }}>
             Start from a paper and click any node to grow its citation neighborhood. Node size reflects how
             often a paper is cited.
@@ -81,7 +81,7 @@ export default function GraphExplorer() {
           <div className="split">
             <div className="stack gap-3">
               <div className="row gap-3" style={{ justifyContent: "space-between" }}>
-                <span className="muted" style={{ fontSize: 13 }}>
+                <span className="muted" style={{ fontSize: "var(--t-note)" }}>
                   {graph ? `${graph.nodes.length} papers, ${graph.edges.length} citations` : "Loading..."}
                 </span>
                 <button className="btn sm" onClick={() => loadSeed(seed)}>
@@ -97,8 +97,8 @@ export default function GraphExplorer() {
               <div className="section-title">Selected paper</div>
               {selectedNode ? (
                 <div className="stack gap-3">
-                  <h3 className="serif" style={{ fontSize: 15 }}>{selectedNode.label || "Untitled"}</h3>
-                  <div className="row gap-3 wrap faint" style={{ fontSize: 12.5 }}>
+                  <h3 className="serif" style={{ fontSize: "var(--t-meta)" }}>{selectedNode.label || "Untitled"}</h3>
+                  <div className="row gap-3 wrap faint" style={{ fontSize: "var(--t-note)" }}>
                     {selectedNode.year && <span>{selectedNode.year}</span>}
                     <span>{formatNumber(selectedNode.cited_by_count)} citations</span>
                   </div>
@@ -110,7 +110,7 @@ export default function GraphExplorer() {
                   </div>
                 </div>
               ) : (
-                <p className="muted" style={{ fontSize: 13.5 }}>
+                <p className="muted" style={{ fontSize: "var(--t-note)" }}>
                   Click a node to inspect it, then expand to pull in its neighbors.
                 </p>
               )}

@@ -2,19 +2,23 @@ import { useEffect, useRef } from "react";
 import cytoscape from "cytoscape";
 import fcose from "cytoscape-fcose";
 
+import { AZURITE, CINNABAR, FONT, INK, INK_SOFT, MALACHITE, OCHRE, PAPER } from "../lib/palette";
+
 cytoscape.use(fcose);
 
+// Who a node is, in at most three hues per graph: what you chose is cinnabar,
+// and the two kinds of neighbour are azurite and ochre.
 const ROLE_COLORS = {
-  source: "#2dd4bf",
-  target: "#22d3ee",
-  bridge: "#f5a524",
-  center: "#2dd4bf",
-  reference: "#60a5fa",
-  citing: "#a3e635",
-  path: "#f5a524",
-  collaborator: "#60a5fa",
-  coauthor: "#60a5fa",
-  related: "#a3e635",
+  source: CINNABAR,
+  target: CINNABAR,
+  center: CINNABAR,
+  bridge: OCHRE,
+  path: OCHRE,
+  citing: OCHRE,
+  reference: AZURITE,
+  collaborator: AZURITE,
+  coauthor: AZURITE,
+  related: MALACHITE,
 };
 
 function nodeSize(count) {
@@ -38,7 +42,7 @@ function toElements(data) {
       id: n.id,
       label: shortLabel(n.label),
       size: nodeSize(n.cited_by_count),
-      color: (n.role && ROLE_COLORS[n.role]) || "#60a5fa",
+      color: (n.role && ROLE_COLORS[n.role]) || AZURITE,
       stub: n.is_stub ? 1 : 0,
     },
   }));
@@ -62,9 +66,11 @@ function buildStylesheet(directed) {
         width: "data(size)",
         height: "data(size)",
         label: "data(label)",
-        color: "#aebdd0",
-        "font-size": 9,
-        "font-family": "Inter, sans-serif",
+        color: INK_SOFT,
+        "font-size": 11,
+        "font-family": FONT,
+        "text-outline-color": PAPER,
+        "text-outline-width": 2,
         "text-valign": "bottom",
         "text-margin-y": 4,
         "text-max-width": 120,
@@ -77,7 +83,7 @@ function buildStylesheet(directed) {
       style: {
         "background-opacity": 0.45,
         "border-width": 1,
-        "border-color": "#2b3a55",
+        "border-color": INK_SOFT,
         "border-style": "dashed",
       },
     },
@@ -85,19 +91,19 @@ function buildStylesheet(directed) {
       selector: "edge",
       style: {
         width: "data(width)",
-        "line-color": "#2b3a55",
-        "target-arrow-color": "#2b3a55",
+        "line-color": INK,
+        "target-arrow-color": INK,
         "target-arrow-shape": directed ? "triangle" : "none",
         "arrow-scale": 0.7,
         "curve-style": "bezier",
-        opacity: 0.7,
+        opacity: 0.3,
       },
     },
     {
       selector: "node.selected",
-      style: { "border-width": 3, "border-color": "#eef4fb", "border-opacity": 0.95 },
+      style: { "border-width": 2.5, "border-color": INK, "border-opacity": 1 },
     },
-    { selector: "node:active", style: { "overlay-opacity": 0.1, "overlay-color": "#ffffff" } },
+    { selector: "node:active", style: { "overlay-opacity": 0.1, "overlay-color": INK } },
   ];
 }
 
@@ -164,10 +170,8 @@ export default function CitationGraph({ data, height = 460, onNodeTap, selectedI
       style={{
         width: "100%",
         height,
-        background:
-          "radial-gradient(circle at 50% 40%, rgba(45,212,191,0.05), transparent 70%), var(--bg-grid)",
-        borderRadius: "var(--radius)",
-        border: "1px solid var(--border)",
+        borderTop: "1px solid var(--rule-strong)",
+        borderBottom: "1px solid var(--rule-strong)",
       }}
     />
   );

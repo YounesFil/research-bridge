@@ -14,7 +14,7 @@ function RelatedTopics({ related }) {
     <div className="card stack gap-3">
       <div className="section-title">Overlapping topics</div>
       {related.length === 0 ? (
-        <p className="muted" style={{ fontSize: 13.5 }}>No strong overlaps found.</p>
+        <p className="muted" style={{ fontSize: "var(--t-note)" }}>No strong overlaps found.</p>
       ) : (
         <div className="stack gap-2">
           {related.map((t) => (
@@ -25,7 +25,7 @@ function RelatedTopics({ related }) {
               style={{ padding: "6px 4px", borderRadius: 8 }}
             >
               <span className="dot" style={{ background: fieldColor(t.field_name) }} />
-              <span className="grow clamp-1" style={{ fontSize: 13.5 }}>{t.name}</span>
+              <span className="grow clamp-1" style={{ fontSize: "var(--t-note)" }}>{t.name}</span>
               <span className="badge" title="papers in common">{t.co_occurrence}</span>
             </Link>
           ))}
@@ -45,7 +45,7 @@ function TopicPapers({ id }) {
     <div className="card stack gap-3">
       <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
         <div className="section-title">Papers in this topic</div>
-        <span className="faint" style={{ fontSize: 11.5 }}>{formatNumber(total)} total, most cited first</span>
+        <span className="faint" style={{ fontSize: "var(--t-note)" }}>{formatNumber(total)} total, most cited first</span>
       </div>
       {papers.isLoading ? (
         <Loading />
@@ -59,8 +59,8 @@ function TopicPapers({ id }) {
                 className="row gap-3 hover"
                 style={{ padding: "7px 4px", borderRadius: 8 }}
               >
-                <span className="grow clamp-2 serif" style={{ fontSize: 14 }}>{p.title || "Untitled"}</span>
-                <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{p.publication_year || "-"}</span>
+                <span className="grow clamp-2 serif" style={{ fontSize: "var(--t-meta)" }}>{p.title || "Untitled"}</span>
+                <span className="faint" style={{ fontSize: "var(--t-note)", whiteSpace: "nowrap" }}>{p.publication_year || "-"}</span>
                 <span className="badge accent" style={{ whiteSpace: "nowrap" }}>{formatNumber(p.cited_by_count)}</span>
               </Link>
             ))}
@@ -68,7 +68,7 @@ function TopicPapers({ id }) {
           {pages > 1 && (
             <div className="row gap-3" style={{ justifyContent: "center" }}>
               <button className="btn sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Prev</button>
-              <span className="faint" style={{ fontSize: 13 }}>{page + 1} / {pages}</span>
+              <span className="faint" style={{ fontSize: "var(--t-note)" }}>{page + 1} / {pages}</span>
               <button className="btn sm" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next</button>
             </div>
           )}
@@ -92,16 +92,16 @@ export default function Topic() {
   return (
     <div className="page">
       <div className="container stack gap-5">
-        <Link to="/topics" className="row gap-2 faint" style={{ fontSize: 13.5, width: "fit-content" }}>
+        <Link to="/topics" className="row gap-2 faint" style={{ fontSize: "var(--t-note)", width: "fit-content" }}>
           <ArrowLeft size={15} /> All topics
         </Link>
 
         <div className="card stack gap-3 pad-lg">
           <div className="row gap-3">
             <Hash size={22} style={{ color: fieldColor(t.field_name), marginTop: 4 }} />
-            <h1 className="serif grow" style={{ fontSize: 26, lineHeight: 1.18 }}>{t.name}</h1>
+            <h1 className="serif grow" style={{ lineHeight: 1.18 }}>{t.name}</h1>
           </div>
-          <div className="row gap-3 wrap" style={{ fontSize: 13 }}>
+          <div className="row gap-3 wrap" style={{ fontSize: "var(--t-note)" }}>
             {t.field_name && (
               <Link to={`/field/${encodeURIComponent(t.field_name)}`} className="badge">
                 <span className="dot" style={{ background: fieldColor(t.field_name) }} /> {t.field_name}

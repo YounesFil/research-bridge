@@ -25,8 +25,8 @@ function RecommendedForCollection({ id }) {
             className="row gap-3 hover"
             style={{ padding: "7px 4px", borderRadius: 8 }}
           >
-            <span className="grow clamp-2 serif" style={{ fontSize: 14 }}>{p.title || "Untitled"}</span>
-            <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{p.publication_year || "-"}</span>
+            <span className="grow clamp-2 serif" style={{ fontSize: "var(--t-meta)" }}>{p.title || "Untitled"}</span>
+            <span className="faint" style={{ fontSize: "var(--t-note)", whiteSpace: "nowrap" }}>{p.publication_year || "-"}</span>
           </Link>
         ))}
       </div>
@@ -45,17 +45,17 @@ function CollectionDetail({ id }) {
     <div className="card stack gap-4">
       <div className="section-title">{c.name} &mdash; papers</div>
       {c.papers.length === 0 ? (
-        <p className="muted" style={{ fontSize: 14 }}>
+        <p className="muted" style={{ fontSize: "var(--t-meta)" }}>
           No papers yet. Open a paper and use "Save to collection".
         </p>
       ) : (
         <div className="stack gap-3">
           {c.papers.map((p) => (
             <div key={p.paper_id} className="row gap-3">
-              <Link to={`/paper/${p.paper_id}`} className="grow clamp-2 serif" style={{ fontSize: 14 }}>
+              <Link to={`/paper/${p.paper_id}`} className="grow clamp-2 serif" style={{ fontSize: "var(--t-meta)" }}>
                 {p.title || "Untitled"}
               </Link>
-              <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+              <span className="faint" style={{ fontSize: "var(--t-note)", whiteSpace: "nowrap" }}>
                 {p.publication_year || "-"}
               </span>
               <button
@@ -91,7 +91,7 @@ export default function Collections() {
     <div className="page">
       <div className="container stack gap-6">
         <div className="stack gap-2">
-          <h1 style={{ fontSize: 24 }}>Collections</h1>
+          <h1>Collections</h1>
           <p className="muted">Group papers you want to come back to. Add papers from any paper's page.</p>
         </div>
 
@@ -141,9 +141,9 @@ export default function Collections() {
                   </button>
                 </div>
                 <div className="stack gap-2">
-                  <h3 style={{ fontSize: 16 }}>{c.name}</h3>
+                  <h3 style={{ fontSize: "var(--t-body)" }}>{c.name}</h3>
                   {c.description && (
-                    <p className="muted" style={{ fontSize: 13 }}>{c.description}</p>
+                    <p className="muted" style={{ fontSize: "var(--t-note)" }}>{c.description}</p>
                   )}
                   <span className="badge" style={{ width: "fit-content" }}>
                     {c.paper_count} paper{c.paper_count === 1 ? "" : "s"}

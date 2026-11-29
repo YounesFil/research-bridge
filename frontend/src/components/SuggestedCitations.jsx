@@ -15,12 +15,12 @@ export default function SuggestedCitations({ paperId, limit = 8 }) {
     <div className="card stack gap-3">
       <div className="row gap-2" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
         <div className="section-title row gap-2"><GitBranch size={14} /> Suggested citations</div>
-        <span className="faint" style={{ fontSize: 11.5 }}>papers this one might cite</span>
+        <span className="faint" style={{ fontSize: "var(--t-note)" }}>papers this one might cite</span>
       </div>
       {suggested.isLoading ? (
         <Loading />
       ) : items.length === 0 ? (
-        <p className="muted" style={{ fontSize: 13.5 }}>No strong suggestions for this paper.</p>
+        <p className="muted" style={{ fontSize: "var(--t-note)" }}>No strong suggestions for this paper.</p>
       ) : (
         <div className="stack gap-2">
           {items.map((item) => (
@@ -30,10 +30,10 @@ export default function SuggestedCitations({ paperId, limit = 8 }) {
               className="row gap-3 hover"
               style={{ padding: "8px 6px", borderRadius: 8, alignItems: "flex-start" }}
             >
-              <span className="grow clamp-2 serif" style={{ fontSize: 14 }}>{item.title || "Untitled"}</span>
+              <span className="grow clamp-2 serif" style={{ fontSize: "var(--t-meta)" }}>{item.title || "Untitled"}</span>
               <div className="stack gap-1" style={{ alignItems: "flex-end", whiteSpace: "nowrap" }}>
                 <span className="badge accent">{item.common_neighbors} shared</span>
-                <span className="faint" style={{ fontSize: 11.5 }}>{formatNumber(item.cited_by_count)} citations</span>
+                <span className="faint" style={{ fontSize: "var(--t-note)" }}>{formatNumber(item.cited_by_count)} citations</span>
               </div>
             </Link>
           ))}

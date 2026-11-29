@@ -81,12 +81,12 @@ function SaveToCollection({ paperId }) {
           </button>
         ))}
         {collections.data?.length === 0 && (
-          <div className="faint" style={{ fontSize: 12, padding: "6px 10px" }}>No collections yet</div>
+          <div className="faint" style={{ fontSize: "var(--t-note)", padding: "6px 10px" }}>No collections yet</div>
         )}
         <form onSubmit={createAndAdd} className="row gap-2" style={{ padding: "6px 6px 2px" }}>
           <input
             className="input"
-            style={{ fontSize: 13, padding: "6px 9px" }}
+            style={{ fontSize: "var(--t-note)", padding: "6px 9px" }}
             placeholder="New collection"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
@@ -122,12 +122,12 @@ function PaperMiniList({ title, sub, query }) {
     <div className="card stack gap-3">
       <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
         <div className="section-title">{title}</div>
-        <span className="faint" style={{ fontSize: 11.5 }}>{sub}</span>
+        <span className="faint" style={{ fontSize: "var(--t-note)" }}>{sub}</span>
       </div>
       {query.isLoading ? (
         <Loading />
       ) : (query.data || []).length === 0 ? (
-        <p className="muted" style={{ fontSize: 13.5 }}>None in the dataset.</p>
+        <p className="muted" style={{ fontSize: "var(--t-note)" }}>None in the dataset.</p>
       ) : (
         <div className="stack gap-2" style={{ maxHeight: 340, overflowY: "auto" }}>
           {query.data.map((p) => (
@@ -137,8 +137,8 @@ function PaperMiniList({ title, sub, query }) {
               className="row gap-3 hover"
               style={{ padding: "5px 2px", borderRadius: 8 }}
             >
-              <span className="grow clamp-2" style={{ fontSize: 13.5 }}>{p.title || p.paper_id}</span>
-              <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+              <span className="grow clamp-2" style={{ fontSize: "var(--t-note)" }}>{p.title || p.paper_id}</span>
+              <span className="faint" style={{ fontSize: "var(--t-note)", whiteSpace: "nowrap" }}>
                 {p.publication_year || "-"}
               </span>
             </Link>
@@ -199,7 +199,7 @@ function NotesCard({ paperId }) {
               </div>
             ) : (
               <>
-                <p style={{ fontSize: 14, lineHeight: 1.55 }}>{n.content}</p>
+                <p style={{ fontSize: "var(--t-meta)", lineHeight: 1.55 }}>{n.content}</p>
                 <div className="row gap-2" style={{ justifyContent: "flex-end" }}>
                   <button
                     className="btn ghost sm"
@@ -249,14 +249,14 @@ export default function Paper() {
   return (
     <div className="page">
       <div className="container stack gap-5">
-        <Link to="/search" className="row gap-2 faint" style={{ fontSize: 13.5, width: "fit-content" }}>
-          <ArrowLeft size={15} /> Back to explore
+        <Link to="/" className="row gap-2 faint" style={{ fontSize: "var(--t-note)", width: "fit-content" }}>
+          <ArrowLeft size={15} /> Back to papers
         </Link>
 
         <div className="card stack gap-4 pad-lg">
-          <h1 className="serif" style={{ fontSize: 27, lineHeight: 1.2 }}>{p.title || "Untitled paper"}</h1>
+          <h1 className="serif" style={{ lineHeight: 1.2 }}>{p.title || "Untitled paper"}</h1>
           {p.authors_detail?.length > 0 && (
-            <div className="muted" style={{ fontSize: 14, lineHeight: 1.6 }}>
+            <div className="muted" style={{ fontSize: "var(--t-meta)", lineHeight: 1.6 }}>
               {p.authors_detail.map((a, i) => (
                 <span key={a.author_id}>
                   <Link to={`/author/${a.author_id}`} className="author-link">{a.name}</Link>
@@ -265,7 +265,7 @@ export default function Paper() {
               ))}
             </div>
           )}
-          <div className="row gap-4 wrap" style={{ fontSize: 13 }}>
+          <div className="row gap-4 wrap" style={{ fontSize: "var(--t-note)" }}>
             {p.publication_year && (
               <span className="row gap-2 faint"><Calendar size={14} /> {p.publication_year}</span>
             )}
@@ -287,7 +287,7 @@ export default function Paper() {
             </div>
           )}
           {p.abstract && (
-            <p className="muted" style={{ fontSize: 14.5, lineHeight: 1.62, maxWidth: 860 }}>{p.abstract}</p>
+            <p style={{ fontSize: "var(--t-body)", lineHeight: 1.55, maxWidth: "68ch" }}>{p.abstract}</p>
           )}
           <div className="row gap-3 wrap">
             <SaveToCollection paperId={p.paper_id} />
@@ -310,7 +310,7 @@ export default function Paper() {
               </a>
             )}
           </div>
-          <div className="row gap-3 wrap faint" style={{ fontSize: 12.5 }}>
+          <div className="row gap-3 wrap faint" style={{ fontSize: "var(--t-note)" }}>
             <span>Find it on</span>
             <a href={scholarPaperUrl(p.title)} target="_blank" rel="noreferrer" className="link-ext">Google Scholar</a>
             <span>&middot;</span>

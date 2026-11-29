@@ -1,9 +1,9 @@
 # ResearchBridge design contract: ink and paper
 
-**Status: proposed, waiting for approval.** Nothing under `frontend/src/` has changed yet.
-**Prototype:** `frontend/design/prototype.html`, served at `http://localhost:5173/design/prototype.html`
-while the dev server and API are running. It uses live data and has three views (Papers, Trends,
-Theme sheet) plus a switcher for the two choices still open (typeface, paper).
+**Status: built.** Approved on 2026-11-29 and implemented in `frontend/src/`.
+
+The design was first worked out in a standalone prototype, which was deleted once the theme
+landed; it is in the git history of this folder (`prototype.html`) if a comparison is ever needed.
 
 This document is the agreement the implementation is checked against. If the code and this
 document disagree, one of them is a bug.
@@ -81,7 +81,8 @@ to search, retry on failure, visited papers shown muted.
 
 ## 4. Tokens
 
-The `:root` block of the prototype is the source. Values here are the ones measured in the browser.
+The `:root` block of `src/index.css` is the source. Colours that a canvas or chart library needs
+as literals are mirrored in `src/lib/palette.js`. Values here are the ones measured in the browser.
 
 ### Colour
 
@@ -110,8 +111,8 @@ primary action on a view. Errors borrow it. If a fifth use seems necessary, remo
 
 ### Type
 
-One family. Default **Newsreader** (Google Fonts, variable, optical sizes); the prototype also offers
-Fraunces and Literata, and the final choice is yours (section 13). Chinese falls back to LXGW WenKai.
+One family: **Newsreader** (Google Fonts, variable, optical sizes). Fraunces and Literata were the
+alternatives considered; switching is a one-line change to `--font` and the font link in `index.html`. Chinese falls back to LXGW WenKai.
 The reference was the serif in Claude's greeting; that typeface is proprietary, so this is the closest
 open one.
 
@@ -128,8 +129,8 @@ Rules: sentence case everywhere; no all-caps and no letter-spaced labels; italic
 "hand" (hints, placeholders, notes, one emphasised phrase in a page title); numbers that line up
 in columns use `tabular-nums`; running text is at most 68 characters wide.
 
-Sizes are tokens. The current code has about 250 inline `style={{…}}` props, many setting
-`fontSize` to values like 12.5 or 13; all of them are replaced by these six.
+Sizes are tokens. No component sets a numeric `fontSize`; a route-by-route check of rendered text
+found nothing under 13.5px and nothing in capitals.
 
 ### Shape, texture, marks
 
@@ -168,13 +169,13 @@ Sizes are tokens. The current code has about 250 inline `style={{…}}` props, m
 Order of visual weight, strongest first: **search box → paper titles → page title → everything
 else.** The landscape is ambience and a filter; it must never be darker or larger than the list.
 
-Measured in the prototype:
+Measured in the app:
 
 | | First paper starts at | Papers above the fold |
 |---|---|---|
 | 1280 × 900, detailed | 417 px | 6–7 |
 | 1280 × 900, titles only | 417 px | 12 |
-| 375 × 812 (phone) | 713 px | 1, with search, filters and the landscape above it |
+| 375 × 812 (phone) | 773 px | The first row starts on screen, under search, filters and the landscape |
 
 ### Opening
 
@@ -202,7 +203,7 @@ Measured in the prototype:
   names it.
 - **If it cannot load,** it is removed and the page works without it.
 - **Cost:** it needs 13 requests. The API's connection pool holds 5 and returns 500 when it is
-  exhausted, so the prototype sends them three at a time (section 12).
+  exhausted, so the page sends them three at a time (section 12).
 
 ### The list
 
@@ -246,12 +247,19 @@ Targets are at least 32px tall on a desktop and 44px on a phone.
   because nothing is encoded in colour.
 - Map, Graph, Bridge and author networks draw on the bare paper: nodes are ink, edges are ink at
   about a third strength, labels are the page typeface, the selected node is cinnabar.
-- **Categorical colour is not settled.** Those pages need up to 12 colours (map clusters,
-  fields). A first set of eight pigment colours passed contrast but **failed** the palette
-  validator on lightness band, chroma floor, colour-blind separation (ΔE 4.9 for protan), and
-  normal-vision separation (ΔE 10.2). Do not use it. Before those pages are restyled, a palette has
-  to be stepped and validated against the paper, and anything past eight classes folds into
-  "other" or is labelled directly.
+- **Categorical colour: four hues, and no more.** `#2a4f9e` azurite, `#c9661e` ochre, `#7d6fd0`
+  violet, `#008a72` malachite (`src/lib/palette.js`). This exact set passes the palette validator
+  against the rendered paper with every pair checked: lightness band, chroma floor, colour-blind
+  separation (worst ΔE 9.8), normal-vision separation, contrast ≥ 3 : 1. A search for a fifth hue
+  that keeps it passing found only glaring blues and cyans, so the set stops at four. An earlier
+  set of eight "pigment" colours failed four of the five checks and was never used.
+- **More than four classes get a second mark shape, not a fifth colour.** The research map has
+  twelve clusters: four hues by three shapes (circle, diamond, triangle), with a numbered legend
+  and the cluster number in the tooltip.
+- **Graph nodes:** what you chose is cinnabar; its two kinds of neighbour are azurite and ochre
+  (references and collaborators; citing papers and shared references). Edges are ink at 30%.
+- **Fields have no colour.** There are more than a dozen, each always shown with its name, so the
+  dot beside a field is a plain ink bullet.
 
 ## 9. Usability checklist
 
@@ -292,15 +300,17 @@ figure and ground (the list is the darkest, densest area; the landscape is the p
 - Texture and landscape are rendered once, then only repainted on resize or a change of filter.
 - Fonts load from Google Fonts as the app already does. If the demo may run offline, self-host the
   one chosen family.
-- Verified in the prototype: no horizontal overflow at 375px and 1280px; no console errors;
-  search text is escaped (an `<img onerror>` query renders as text).
+- Verified in the app: all 13 routes render without runtime errors; no horizontal overflow at
+  375px and 1280px; a hostile search string renders as text; a hand-edited address with bad
+  values does not crash; with the API stopped the list says so and offers Try again.
+- Tests: `npm test` runs the URL ⇄ filter ⇄ API mapping and the landscape geometry (17 cases).
 
 ## 11. Approaches considered
 
 1. **Re-skin only:** swap the colour and font tokens and keep the dashboard layout. Cheapest, and
    it keeps the problem: the home page is about the site, not about papers.
 2. **Handwriting on a notebook page:** script typefaces, ruled red lines, margin notes. Built first
-   as a prototype. Rejected: titles were slow to scan and the red rules were noise.
+   as a throwaway. Rejected: titles were slow to scan and the red rules were noise.
 3. **Ink and paper, pages with one job each (this document).** A serif for reading, hand-made
    marks for state, the dataset painted as a landscape, the dashboard's content moved to Trends.
 4. **A hand-drawn rendering library** (Rough.js or similar) for every shape. Rejected: a new
@@ -314,16 +324,16 @@ figure and ground (the list is the darkest, densest area; the landscape is the p
   and one endpoint returning papers per year per field (the landscape currently needs 13 calls).
 - **The API's connection pool is 5** (`backend/app/db.py`). Thirteen simultaneous requests
   returned `PoolError: pool exhausted` as HTTP 500, and a 500 carries no CORS header, so the
-  browser reports it as a CORS failure. Any page that fans out, or a demo with several tabs open,
-  can hit this.
+  browser reports it as a CORS failure. The landscape therefore asks for three fields at a time
+  (`useLandscapeData`). Any other page that fans out, or a demo with several tabs open, can still
+  hit this.
 - `/discover/map` and `/graph/influential` return 500 until their tables are built (see `docs/SETUP.md`).
 
 ## 13. Decisions made for you, yours to overrule
 
 1. **The subject is papers and the search box.** If you meant something else by "the subject must
    stand out", the hierarchy in section 6 changes.
-2. **Typeface: Newsreader.** Fraunces is softer and more hand-cut; Literata is sturdier. Compare
-   them in the prototype (Theme sheet, or the bar at the bottom).
+2. **Typeface: Newsreader.** Fraunces is softer and more hand-cut; Literata is sturdier.
 3. **Paper: xuan (grain, tone, fibres).** The alternative is plain grain only.
 4. **The seal reads "RB".** It could carry Chinese characters instead; the team is mixed, so it is
    Latin for now.
@@ -331,16 +341,18 @@ figure and ground (the list is the darkest, densest area; the landscape is the p
 6. **Light theme only.**
 7. **The time-of-day greeting** as the page title.
 
-## 14. Build order, once approved
+## 14. What was built, and what is left
 
-1. Tokens, texture and typeface in `index.css` and `index.html`; shell in `Layout.jsx`
-   (navigation groups, Reading path, Trends).
-2. Papers page (replaces `Dashboard.jsx`, absorbs `Search.jsx`; `/search` redirects).
-3. Trends page (the dashboard's charts and lists, restyled) and its route.
-4. Shared pieces: list row, buttons, fields, messages; then sweep every page for inline sizes
-   and cards.
-5. Validated categorical palette; then Map, Graph, Bridge and network pages.
-6. Delete `frontend/design/prototype.html`.
+Built, in this order: tokens, texture, typeface and shell; the tested page logic; the Papers page
+(replacing the dashboard and the search page); the Trends page; the sweep of every other page
+onto the tokens; the validated palette on the map and the graphs.
 
-Each step leaves the app working, and the existing backend tests are unaffected because no
-endpoint changes.
+Left for later, none of it blocking:
+
+- `README.md` and `docs/images/` still show the old dark interface.
+- On a detail page (`/paper/…`, `/author/…`, `/topic/…`, `/field/…`) no navigation item is marked
+  as current.
+- The other list pages (Authors, Topics, a paper's references) still lay their rows out in columns
+  of sections rather than one ruled list like Papers.
+- A sort control for the list and a single papers-per-year-per-field endpoint both need new
+  queries, which the team writes (section 12).

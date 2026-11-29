@@ -1,7 +1,9 @@
 // TanStack Query hooks. These give every page caching plus consistent
 // loading / error / empty handling for free.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { buildSeries } from "../lib/landscape";
+import { toApiParams, yearsReversed } from "../lib/papersQuery";
 import { api } from "./client";
 
 // --- insights ---
@@ -15,6 +17,40 @@ export const useCrossField = (limit = 10) =>
   useQuery({ queryKey: ["crossField", limit], queryFn: () => api.crossField(limit) });
 
 // --- papers ---
+// The Papers page: thirty at a time, more appended on request. While a new
+// search is on its way the previous list stays up (the page dims it).
+export const usePaperPages = (filters) =>
+  useInfiniteQuery({
+    queryKey: ["papers", filters],
+    queryFn: ({ pageParam }) => api.search(toApiParams(filters, pageParam)),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const shown = pages.reduce((n, page) => n + page.items.length, 0);
+      return shown < last.total ? shown : undefined;
+    },
+    placeholderData: keepPreviousData,
+    enabled: !yearsReversed(filters),
+  });
+
+// Papers per year for every field, for the landscape. One request per field,
+// three at a time: the API's connection pool holds five and a larger burst
+// exhausts it.
+export const useLandscapeData = (fields) =>
+  useQuery({
+    queryKey: ["landscape", (fields || []).map((f) => f.field_name)],
+    enabled: Boolean(fields?.length),
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const series = [];
+      for (let i = 0; i < fields.length; i += 3) {
+        const batch = fields.slice(i, i + 3);
+        const answers = await Promise.all(batch.map((f) => api.field(f.field_name)));
+        series.push(...answers.map((answer, j) => ({ name: batch[j].field_name, trend: answer.trend })));
+      }
+      return buildSeries(series);
+    },
+  });
+
 export const useSearch = (params, enabled = true) =>
   useQuery({
     queryKey: ["search", params],

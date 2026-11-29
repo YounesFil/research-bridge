@@ -1,13 +1,13 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import Layout from "./components/Layout.jsx";
 import { Loading } from "./components/ui.jsx";
 
 // Routes are code-split so heavy, page-specific dependencies (the Cytoscape
 // graph, Recharts) load only when a page that needs them is opened.
-const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
-const Search = lazy(() => import("./pages/Search.jsx"));
+const Papers = lazy(() => import("./pages/Papers.jsx"));
+const Trends = lazy(() => import("./pages/Trends.jsx"));
 const Paper = lazy(() => import("./pages/Paper.jsx"));
 const GraphExplorer = lazy(() => import("./pages/GraphExplorer.jsx"));
 const Bridge = lazy(() => import("./pages/Bridge.jsx"));
@@ -19,6 +19,11 @@ const Topics = lazy(() => import("./pages/Topics.jsx"));
 const Topic = lazy(() => import("./pages/Topic.jsx"));
 const Field = lazy(() => import("./pages/Field.jsx"));
 const Collections = lazy(() => import("./pages/Collections.jsx"));
+
+// The old search page is now the Papers page; old links keep their filters.
+function SearchRedirect() {
+  return <Navigate to={{ pathname: "/", search: useLocation().search }} replace />;
+}
 
 function PageFallback() {
   return (
@@ -33,8 +38,9 @@ export default function App() {
     <Layout>
       <Suspense fallback={<PageFallback />}>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/search" element={<Search />} />
+          <Route path="/" element={<Papers />} />
+          <Route path="/search" element={<SearchRedirect />} />
+          <Route path="/trends" element={<Trends />} />
           <Route path="/paper/:id" element={<Paper />} />
           <Route path="/graph" element={<GraphExplorer />} />
           <Route path="/bridge" element={<Bridge />} />

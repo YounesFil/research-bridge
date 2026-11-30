@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useInkNavigate } from "../lib/transition";
 import { FileText, Hash, Search as SearchIcon, Users } from "lucide-react";
 
 import { useAuthors, useSearch, useTopics } from "../api/hooks";
@@ -13,7 +13,7 @@ export default function CommandPalette() {
   const [dq, setDq] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef(null);
-  const navigate = useNavigate();
+  const navigate = useInkNavigate();
 
   // Open on Cmd/Ctrl+K, or on the nav search button's custom event.
   useEffect(() => {
@@ -107,13 +107,13 @@ export default function CommandPalette() {
         </div>
         <div className="palette-results">
           {!enabled ? (
-            <div className="faint center" style={{ padding: "26px 0", fontSize: 13 }}>
+            <div className="faint center" style={{ padding: "26px 0", fontSize: "var(--t-note)" }}>
               Type at least two characters to search.
             </div>
           ) : loading ? (
-            <div className="faint center" style={{ padding: "26px 0", fontSize: 13 }}>Searching...</div>
+            <div className="faint center" style={{ padding: "26px 0", fontSize: "var(--t-note)" }}>Searching...</div>
           ) : results.length === 0 ? (
-            <div className="faint center" style={{ padding: "26px 0", fontSize: 13 }}>No matches.</div>
+            <div className="faint center" style={{ padding: "26px 0", fontSize: "var(--t-note)" }}>No matches.</div>
           ) : (
             results.map((item, i) => {
               const Icon = ICONS[item.type];
@@ -125,8 +125,8 @@ export default function CommandPalette() {
                   onClick={() => go(item)}
                 >
                   <Icon size={15} className="faint" />
-                  <span className="grow clamp-1" style={{ fontSize: 13.5 }}>{item.label}</span>
-                  <span className="faint clamp-1" style={{ fontSize: 11.5, maxWidth: 190 }}>{item.sub}</span>
+                  <span className="grow clamp-1" style={{ fontSize: "var(--t-note)" }}>{item.label}</span>
+                  <span className="faint clamp-1" style={{ fontSize: "var(--t-note)", maxWidth: 190 }}>{item.sub}</span>
                 </button>
               );
             })

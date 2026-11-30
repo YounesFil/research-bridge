@@ -1,181 +1,130 @@
-import { useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, Network, Users } from "lucide-react";
+import { useParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
+import { useInkNavigate } from "../lib/transition";
 
-import {
-  useAuthor,
-  useAuthorCollaborators,
-  useAuthorGraph,
-} from "../api/hooks";
+import { api } from "../api/client";
+import { useAuthor, useAuthorCollaborators, useAuthorGraph, useAuthorPapers, usePaged } from "../api/hooks";
+import CareerStrip from "../components/CareerStrip.jsx";
 import CitationGraph from "../components/CitationGraph.jsx";
+import { IndexList, Ledger, More, PageHead, PaperRows, Section } from "../components/Page.jsx";
+import { plural } from "../lib/page";
 import { ErrorState, Loading } from "../components/ui.jsx";
-import { fieldColor, formatNumber } from "../lib/fields";
+import { formatNumber, shortField } from "../lib/fields";
 import { openAlexUrl, scholarAuthorUrl } from "../lib/links";
-
-function Stat({ value, label }) {
-  return (
-    <div className="stack" style={{ minWidth: 92 }}>
-      <div className="serif" style={{ fontSize: 24, fontWeight: 600, lineHeight: 1 }}>{value}</div>
-      <div className="faint" style={{ fontSize: 11.5, textTransform: "uppercase", letterSpacing: ".08em", marginTop: 5 }}>
-        {label}
-      </div>
-    </div>
-  );
-}
-
-function toGraphData(graph) {
-  return {
-    nodes: (graph.nodes || []).map((n) => ({
-      id: n.id,
-      label: n.label,
-      cited_by_count: n.citation_total,
-      role: n.role,
-      is_stub: false,
-    })),
-    edges: graph.edges || [],
-  };
-}
-
-function CoauthorGraphCard({ id }) {
-  const graph = useAuthorGraph(id, 24);
-  const navigate = useNavigate();
-  return (
-    <div className="card stack gap-3">
-      <div className="section-title row gap-2"><Network size={14} /> Co-authorship network</div>
-      {graph.isLoading ? (
-        <div className="skeleton" style={{ height: 380 }} />
-      ) : graph.data && graph.data.nodes.length > 1 ? (
-        <>
-          <CitationGraph
-            data={toGraphData(graph.data)}
-            height={400}
-            directed={false}
-            onNodeTap={(nid) => nid !== id && navigate(`/author/${nid}`)}
-          />
-          <span className="faint" style={{ fontSize: 12 }}>
-            Node size reflects citation impact; thicker links mean more papers written together. Click a
-            collaborator to open their profile.
-          </span>
-        </>
-      ) : (
-        <p className="muted" style={{ fontSize: 13.5 }}>No co-authors in the dataset.</p>
-      )}
-    </div>
-  );
-}
-
-function CollaboratorsCard({ id }) {
-  const collabs = useAuthorCollaborators(id, 20);
-  const rows = collabs.data || [];
-  return (
-    <div className="card stack gap-3" style={{ height: "fit-content" }}>
-      <div className="section-title row gap-2"><Users size={14} /> Top collaborators</div>
-      {collabs.isLoading ? (
-        <Loading />
-      ) : rows.length === 0 ? (
-        <p className="muted" style={{ fontSize: 13.5 }}>No collaborators found.</p>
-      ) : (
-        <div className="stack gap-2" style={{ maxHeight: 420, overflowY: "auto" }}>
-          {rows.map((c) => (
-            <Link
-              key={c.author_id}
-              to={`/author/${c.author_id}`}
-              className="row gap-3 hover"
-              style={{ padding: "6px 4px", borderRadius: 8 }}
-            >
-              <span className="grow clamp-1" style={{ fontSize: 13.5 }}>{c.name}</span>
-              <span className="badge">{c.shared_papers} together</span>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+import { AZURITE, CINNABAR } from "../lib/palette";
 
 function orcidHref(orcid) {
   if (!orcid) return null;
   return orcid.startsWith("http") ? orcid : `https://orcid.org/${orcid}`;
 }
 
+function toGraphData(graph) {
+  return {
+    nodes: (graph.nodes || []).map((n) => ({ id: n.id, label: n.label, cited_by_count: n.citation_total, role: n.role, is_stub: false })),
+    edges: graph.edges || [],
+  };
+}
+
+// One person: their work over the years, their papers, and who they write with.
 export default function Author() {
   const { id } = useParams();
+  const navigate = useInkNavigate();
   const author = useAuthor(id);
+  const collaborators = useAuthorCollaborators(id, 25);
+  const allPapers = useAuthorPapers(id, { limit: 200 });
+  const papers = usePaged(["authorPapersPaged", id], (page) => api.authorPapers(id, page));
+  const graph = useAuthorGraph(id, 24);
 
-  if (author.isLoading)
-    return <div className="page"><div className="container"><Loading /></div></div>;
-  if (author.isError)
-    return <div className="page"><div className="container"><ErrorState error={author.error} /></div></div>;
+  if (author.isLoading) return <div className="container page"><Loading label="Loading the author…" /></div>;
+  if (author.isError) return <div className="container page"><ErrorState error={author.error} label="Couldn't load this author" /></div>;
 
   const a = author.data;
-  const years = a.first_year ? `${a.first_year}–${a.last_year}` : "-";
   const orcid = orcidHref(a.orcid);
+  const items = (papers.data?.pages || []).flatMap((page) => page.items);
+  const total = papers.data?.pages[0]?.total ?? a.paper_count;
+  const partners = collaborators.data || [];
+  const closest = partners[0];
+  const fields = (a.fields || []).slice(0, 3).map(shortField);
+
+  const summary = (
+    <>
+      <b>{formatNumber(a.paper_count)}</b> {a.paper_count === 1 ? "paper" : "papers"} in this library
+      {a.first_year && (a.first_year === a.last_year ? <>, from <b>{a.first_year}</b></> : <>, from <b>{a.first_year}</b> to <b>{a.last_year}</b></>)}
+      , cited <b>{formatNumber(a.citation_total)}</b> times in all; h-index <b>{a.h_index}</b>.
+      {a.collaborator_count > 0 && (
+        <> Writes with <b>{formatNumber(a.collaborator_count)}</b> others here
+          {closest && <>, most often <Link className="link" to={`/author/${closest.author_id}`}>{closest.name}</Link> ({plural(closest.shared_papers, "paper")} together)</>}.</>
+      )}
+      {fields.length > 0 && <> Works in {fields.join(", ")}.</>}
+    </>
+  );
 
   return (
-    <div className="page">
-      <div className="container stack gap-5">
-        <Link to="/authors" className="row gap-2 faint" style={{ fontSize: 13.5, width: "fit-content" }}>
-          <ArrowLeft size={15} /> All authors
-        </Link>
+    <div className="container page">
+      <PageHead trail={[{ to: "/authors", label: "Authors" }]} title={a.name} summary={summary}>
+        <p className="outlinks">
+          <span>Elsewhere:</span>
+          {orcid && <a className="link" href={orcid} target="_blank" rel="noreferrer">ORCID</a>}
+          <a className="link" href={scholarAuthorUrl(a.name)} target="_blank" rel="noreferrer">Google Scholar</a>
+          <a className="link" href={openAlexUrl(a.author_id)} target="_blank" rel="noreferrer">OpenAlex</a>
+        </p>
+      </PageHead>
 
-        <div className="card stack gap-4 pad-lg">
-          <div className="row gap-4">
-            <div className="avatar lg">{(a.name || "?").trim().charAt(0).toUpperCase()}</div>
-            <div className="stack gap-2 grow">
-              <h1 className="serif" style={{ fontSize: 27, lineHeight: 1.15 }}>{a.name}</h1>
-              <div className="row gap-3 wrap" style={{ fontSize: 12.5 }}>
-                {orcid && (
-                  <a href={orcid} target="_blank" rel="noreferrer" className="link-ext">ORCID</a>
-                )}
-                <a href={scholarAuthorUrl(a.name)} target="_blank" rel="noreferrer" className="link-ext">Google Scholar</a>
-                <a href={openAlexUrl(a.author_id)} target="_blank" rel="noreferrer" className="link-ext">OpenAlex</a>
-              </div>
-            </div>
-          </div>
-          {a.fields?.length > 0 && (
-            <div className="row gap-2 wrap">
-              {a.fields.slice(0, 6).map((f) => (
-                <Link key={f} to={`/field/${encodeURIComponent(f)}`} className="badge">
-                  <span className="dot" style={{ background: fieldColor(f) }} /> {f}
-                </Link>
-              ))}
-            </div>
-          )}
-          <div className="row gap-6 wrap" style={{ marginTop: 4 }}>
-            <Stat value={formatNumber(a.paper_count)} label="Papers" />
-            <Stat value={formatNumber(a.citation_total)} label="Citations" />
-            <Stat value={a.h_index} label="h-index" />
-            <Stat value={formatNumber(a.collaborator_count)} label="Collaborators" />
-            <Stat value={years} label="Active" />
-          </div>
+      <div className="sections">
+        {(allPapers.data?.items?.length || 0) > 1 && (
+          <Section title="Work over the years">
+            <CareerStrip papers={allPapers.data.items} />
+          </Section>
+        )}
+
+        <div className="body" style={{ marginTop: 0 }}>
+          <Section title="Papers" aside={`${plural(total, "paper")}, most cited first`} className="list">
+            <Ledger labels={{ title: "Paper", year: "Year", value: "Cited by" }} busy={papers.isFetching && !papers.isFetchingNextPage}>
+              {papers.isPending ? <li className="message"><b>Loading papers…</b></li> : <PaperRows papers={items} />}
+            </Ledger>
+            <More query={papers} shown={items.length} total={total} />
+          </Section>
+
+          <aside className="margin" aria-label="Co-authors">
+            <section>
+              <h2>Writes with</h2>
+              {collaborators.isLoading ? (
+                <p className="note">Loading…</p>
+              ) : partners.length ? (
+                <>
+                  <IndexList
+                    label="Co-authors, most papers together first"
+                    items={partners.map((c) => ({
+                      key: c.author_id,
+                      to: `/author/${c.author_id}`,
+                      label: c.name,
+                      count: formatNumber(c.shared_papers),
+                      title: `${plural(c.shared_papers, "paper")} together`,
+                    }))}
+                  />
+                  <p className="note" style={{ marginTop: 12 }}>The number is papers written together.</p>
+                </>
+              ) : (
+                <p className="note">No co-authors in this library.</p>
+              )}
+            </section>
+          </aside>
         </div>
 
-        <CoauthorGraphCard id={id} />
-
-        <div className="split">
-          <div className="card stack gap-3">
-            <div className="section-title">Most cited papers</div>
-            {(a.top_papers || []).length === 0 ? (
-              <p className="muted" style={{ fontSize: 13.5 }}>No papers in the dataset.</p>
-            ) : (
-              <div className="stack gap-2">
-                {a.top_papers.map((p) => (
-                  <Link
-                    key={p.paper_id}
-                    to={`/paper/${p.paper_id}`}
-                    className="row gap-3 hover"
-                    style={{ padding: "7px 4px", borderRadius: 8 }}
-                  >
-                    <span className="grow clamp-2 serif" style={{ fontSize: 14 }}>{p.title || "Untitled"}</span>
-                    <span className="badge accent" style={{ whiteSpace: "nowrap" }}>
-                      {formatNumber(p.cited_by_count)}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-          <CollaboratorsCard id={id} />
-        </div>
+        {graph.data && graph.data.nodes.length > 1 && (
+          <Section title="Co-authorship network" aside="Click a person to open them">
+            <CitationGraph
+              data={toGraphData(graph.data)}
+              height={440}
+              directed={false}
+              onNodeTap={(nid) => nid !== id && navigate(`/author/${nid}`)}
+            />
+            <div className="legend">
+              <span><i style={{ "--c": CINNABAR }} />{a.name}</span>
+              <span><i style={{ "--c": AZURITE }} />Co-authors; a larger dot is more cited, a thicker line more papers together</span>
+            </div>
+          </Section>
+        )}
       </div>
     </div>
   );

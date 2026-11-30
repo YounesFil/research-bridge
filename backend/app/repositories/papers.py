@@ -53,7 +53,7 @@ def _fields_for(paper_ids: list[str]) -> dict[str, list[str]]:
     placeholders = ",".join(["%s"] * len(paper_ids))
     rows = fetch_all(
         f"""SELECT DISTINCT pt.paper_id, t.field_name
-            FROM paper_topics pt JOIN topics t ON t.topic_id = pt.topic_id
+            FROM paper_topics pt JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id
             WHERE pt.paper_id IN ({placeholders}) AND t.field_name IS NOT NULL""",
         tuple(paper_ids),
     )
@@ -125,7 +125,7 @@ def search_papers(
         where_params.append(min_citations)
     if field:
         where.append(
-            "EXISTS (SELECT 1 FROM paper_topics pt JOIN topics t ON t.topic_id = pt.topic_id "
+            "EXISTS (SELECT 1 FROM paper_topics pt JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id "
             "WHERE pt.paper_id = p.paper_id AND t.field_name = %s)"
         )
         where_params.append(field)
@@ -154,7 +154,7 @@ def get_paper(paper_id: str) -> PaperDetail | None:
     )
     topics = fetch_all(
         """SELECT t.topic_id, t.name, t.field_name, t.subfield_name, pt.score
-           FROM paper_topics pt JOIN topics t ON t.topic_id = pt.topic_id
+           FROM paper_topics pt JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id
            WHERE pt.paper_id = %s ORDER BY pt.score DESC""",
         (paper_id,),
     )

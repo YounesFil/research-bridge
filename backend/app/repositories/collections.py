@@ -1,8 +1,8 @@
 """CRUD queries for collections and their papers."""
 from __future__ import annotations
 
-from app.db import execute, fetch_all, fetch_one
-from app.models import CollectionDetail, CollectionOut
+from app.db import execute, fetch_all, fetch_one, get_connection
+from app.models import ActivityOut, CollectionDetail, CollectionOut
 from app.repositories.papers import summaries_for_rows
 
 
@@ -94,3 +94,30 @@ def remove_paper(collection_id: int, paper_id: str) -> int:
         "DELETE FROM collection_papers WHERE collection_id = %s AND paper_id = %s",
         (collection_id, paper_id),
     )
+
+
+def copy_collection(user_id: int, collection_id: int, new_name: str) -> int:
+    """Copy a collection with sp_copy_collection (one transaction). Returns the new id."""
+    with get_connection() as conn:
+        cur = conn.cursor()
+        try:
+            result = cur.callproc("sp_copy_collection", (user_id, collection_id, new_name, 0))
+            return result[3]  # the OUT parameter
+        finally:
+            cur.close()
+
+
+def recent_activity(user_id: int, limit: int) -> list[ActivityOut]:
+    # activity_log is filled by triggers, so this is the only place that reads it
+    rows = fetch_all(
+        """SELECT l.log_id, l.action, l.paper_id, p.title AS paper_title,
+                  l.collection_id, c.name AS collection_name, l.created_at
+           FROM activity_log l
+           LEFT JOIN papers p      ON p.paper_id = l.paper_id
+           LEFT JOIN collections c ON c.collection_id = l.collection_id
+           WHERE l.user_id = %s
+           ORDER BY l.created_at DESC, l.log_id DESC
+           LIMIT %s""",
+        (user_id, limit),
+    )
+    return [ActivityOut(**r) for r in rows]

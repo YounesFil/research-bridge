@@ -10,8 +10,8 @@ Two features sit on top of the citation graph:
     a shared hub says little. Scoring runs in Python; the adjacency it needs is
     pulled with a few bounded, parameterized queries.
 
-  * Influential papers - a straight read of the precomputed paper_pagerank
-    table (populated by `python -m graphml.build`), joined back to papers.
+  * Influential papers - read from the v_paper_influence view (PageRank
+    scores from the sp_compute_pagerank procedure, ranked with ROW_NUMBER).
 
 Fan-out caps keep suggested_citations under a second for high-degree survey
 papers; see _MAX_SEEDS and _MAX_CANDIDATES below.
@@ -216,7 +216,7 @@ def influential(limit: int) -> list[PageRankItem]:
     """Most influential papers by precomputed PageRank, most influential first."""
     rows = fetch_all(
         f"""SELECT {_SUMMARY_COLS}, pr.score AS pagerank, pr.rank_position AS rank_position
-            FROM paper_pagerank pr
+            FROM v_paper_influence pr
             JOIN papers p ON p.paper_id = pr.paper_id
             ORDER BY pr.rank_position
             LIMIT %s""",

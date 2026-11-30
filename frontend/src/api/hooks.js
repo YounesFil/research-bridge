@@ -1,7 +1,9 @@
 // TanStack Query hooks. These give every page caching plus consistent
 // loading / error / empty handling for free.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { buildSeries } from "../lib/landscape";
+import { toApiParams, yearsReversed } from "../lib/papersQuery";
 import { api } from "./client";
 
 // --- insights ---
@@ -14,7 +16,73 @@ export const useInfluential = (limit = 10) =>
 export const useCrossField = (limit = 10) =>
   useQuery({ queryKey: ["crossField", limit], queryFn: () => api.crossField(limit) });
 
+// --- moving between pages ---
+// Fetch a detail page's data while the pointer rests on a link to it, so the
+// page is ready the moment it is opened and its title can be carried across.
+const PREFETCH = {
+  paper: (id) => ({ queryKey: ["paper", id], queryFn: () => api.paper(id) }),
+  author: (id) => ({ queryKey: ["author", id], queryFn: () => api.author(id) }),
+  topic: (id) => ({ queryKey: ["topic", id], queryFn: () => api.topic(id) }),
+  field: (name) => ({ queryKey: ["field", name], queryFn: () => api.field(name) }),
+};
+export function usePrefetch() {
+  const qc = useQueryClient();
+  return (to) => {
+    const m = /^\/(paper|author|topic|field)\/([^/?#]+)$/.exec(typeof to === "string" ? to : "");
+    if (m) qc.prefetchQuery({ ...PREFETCH[m[1]](decodeURIComponent(m[2])), staleTime: 60_000 });
+  };
+}
+
 // --- papers ---
+// The Papers page: thirty at a time, more appended on request. While a new
+// search is on its way the previous list stays up (the page dims it).
+export const usePaperPages = (filters) =>
+  useInfiniteQuery({
+    queryKey: ["papers", filters],
+    queryFn: ({ pageParam }) => api.search(toApiParams(filters, pageParam)),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const shown = pages.reduce((n, page) => n + page.items.length, 0);
+      return shown < last.total ? shown : undefined;
+    },
+    placeholderData: keepPreviousData,
+    enabled: !yearsReversed(filters),
+  });
+
+// Any list the API pages with { total, items }: more are appended on request,
+// and the previous list stays up while a new one loads.
+export const usePaged = (key, fetchPage, { pageSize = 30, enabled = true } = {}) =>
+  useInfiniteQuery({
+    queryKey: key,
+    queryFn: ({ pageParam }) => fetchPage({ limit: pageSize, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const shown = pages.reduce((n, page) => n + page.items.length, 0);
+      return shown < last.total ? shown : undefined;
+    },
+    placeholderData: keepPreviousData,
+    enabled,
+  });
+
+// Papers per year for every field, for the landscape. One request per field,
+// three at a time: the API's connection pool holds five and a larger burst
+// exhausts it.
+export const useLandscapeData = (fields) =>
+  useQuery({
+    queryKey: ["landscape", (fields || []).map((f) => f.field_name)],
+    enabled: Boolean(fields?.length),
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const series = [];
+      for (let i = 0; i < fields.length; i += 3) {
+        const batch = fields.slice(i, i + 3);
+        const answers = await Promise.all(batch.map((f) => api.field(f.field_name)));
+        series.push(...answers.map((answer, j) => ({ name: batch[j].field_name, trend: answer.trend })));
+      }
+      return buildSeries(series);
+    },
+  });
+
 export const useSearch = (params, enabled = true) =>
   useQuery({
     queryKey: ["search", params],
@@ -49,12 +117,19 @@ export const useCollections = () =>
 export const useCollection = (id) =>
   useQuery({ queryKey: ["collection", id], queryFn: () => api.collection(id), enabled: !!id });
 
+export const useActivity = (limit = 15) =>
+  useQuery({ queryKey: ["activity", limit], queryFn: () => api.activity(limit) });
+
 export function useCollectionMutations() {
   const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["collections"] });
-    qc.invalidateQueries({ queryKey: ["collection"] });
-  };
+  // returned so react-query waits for the refetch before the page's own onSuccess
+  // runs (otherwise jumping to a just-created/copied collection finds no such id)
+  const invalidate = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["collections"] }),
+      qc.invalidateQueries({ queryKey: ["collection"] }),
+      qc.invalidateQueries({ queryKey: ["activity"] }),
+    ]);
   return {
     create: useMutation({ mutationFn: api.createCollection, onSuccess: invalidate }),
     update: useMutation({
@@ -70,6 +145,10 @@ export function useCollectionMutations() {
       mutationFn: ({ cid, pid }) => api.removePaper(cid, pid),
       onSuccess: invalidate,
     }),
+    copy: useMutation({
+      mutationFn: ({ id, name }) => api.copyCollection(id, { name }),
+      onSuccess: invalidate,
+    }),
   };
 }
 
@@ -79,7 +158,10 @@ export const useNotesForPaper = (id) =>
 
 export function useNoteMutations(paperId) {
   const qc = useQueryClient();
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["notes", paperId] });
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["notes", paperId] });
+    qc.invalidateQueries({ queryKey: ["activity"] });
+  };
   return {
     create: useMutation({ mutationFn: api.createNote, onSuccess: invalidate }),
     update: useMutation({

@@ -1,108 +1,84 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { BookOpen, Flag } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
-import { useReadingPath } from "../api/hooks";
+import { usePaper, useReadingPath, useSearch } from "../api/hooks";
+import { PageHead, Section } from "../components/Page.jsx";
+import { useUrlState } from "../lib/page";
 import PaperPicker from "../components/PaperPicker.jsx";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { formatNumber } from "../lib/fields";
 
-const ROLE_STYLE = {
-  foundational: { cls: "badge amber", label: "Foundational" },
-  "builds-on": { cls: "badge", label: "Builds on" },
-  target: { cls: "badge accent", label: "Target" },
-};
+const LENGTHS = [6, 8, 10, 12, 15];
+const ROLE = { foundational: "foundation", "builds-on": "builds on these", target: "the paper you chose" };
 
-function Step({ step, last }) {
-  const role = ROLE_STYLE[step.role] || ROLE_STYLE["builds-on"];
-  const isTarget = step.role === "target";
-  return (
-    <div className="row gap-4" style={{ alignItems: "stretch" }}>
-      <div className="stack" style={{ alignItems: "center", width: 34 }}>
-        <div className={`path-node ${isTarget ? "target" : ""}`}>
-          {isTarget ? <Flag size={14} /> : step.step}
-        </div>
-        {!last && <div className="path-rail" />}
-      </div>
-      <div className="card stack gap-2 grow" style={{ marginBottom: 14 }}>
-        <div className="row gap-3 wrap" style={{ justifyContent: "space-between" }}>
-          <span className={role.cls}>{role.label}</span>
-          <span className="faint" style={{ fontSize: 12 }}>
-            {step.publication_year || "-"}
-            {" · "}
-            {formatNumber(step.cited_by_count)} citations
-          </span>
-        </div>
-        <Link to={`/paper/${step.paper_id}`} className="serif clamp-2" style={{ fontSize: 15.5 }}>
-          {step.title || "Untitled"}
-        </Link>
-        <p className="faint" style={{ fontSize: 12.5 }}>{step.reason}</p>
-      </div>
-    </div>
-  );
-}
-
+// One job: turn a paper into an ordered reading list that ends with it.
 export default function ReadingPath() {
-  const [searchParams] = useSearchParams();
-  const [selected, setSelected] = useState(null);
-  const [maxPapers, setMaxPapers] = useState(10);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [get, set] = useUrlState(searchParams, setSearchParams);
+  const paperId = get("paper");
+  const length = LENGTHS.includes(Number(get("n"))) ? Number(get("n")) : 10;
 
-  useEffect(() => {
-    const pid = searchParams.get("paper");
-    if (pid) setSelected({ paper_id: pid, title: null });
-  }, [searchParams]);
-
-  const paperId = selected?.paper_id;
-  const path = useReadingPath(paperId, maxPapers, !!paperId);
+  const paper = usePaper(paperId || undefined);
+  const path = useReadingPath(paperId, length, Boolean(paperId));
+  const top = useSearch({ limit: 1 });
+  const example = top.data?.items?.[0];
 
   return (
-    <div className="page">
-      <div className="container stack gap-6">
-        <div className="stack gap-2">
-          <h1 className="row gap-3" style={{ fontSize: 24 }}>
-            <BookOpen size={22} className="faint" /> Reading path
-          </h1>
-          <p className="muted" style={{ maxWidth: 660 }}>
-            Pick a paper you want to understand. ResearchBridge orders its key references into a reading
-            sequence, from the foundational work up to the paper itself, using the citation graph.
-          </p>
-        </div>
-
-        <div className="card stack gap-4">
-          <div className="stack gap-2">
-            <div className="field-label">Target paper</div>
-            <PaperPicker selected={selected} onSelect={setSelected} placeholder="Search the paper you want to reach..." />
+    <div className="container page">
+      <PageHead
+        title="Reading path"
+        summary="Choose a paper you want to understand. Its references are put in reading order, from the foundational work to the paper itself, using the citations between them."
+      >
+        <div className="bridge-form" style={{ gridTemplateColumns: "minmax(0, 1fr) auto" }}>
+          <div>
+            <span className="label">The paper to reach</span>
+            <PaperPicker label="The paper to reach" selected={paperId ? { paper_id: paperId, title: paper.data?.title } : null} onSelect={(p) => set({ paper: p?.paper_id || "" })} placeholder="Search by title" />
           </div>
-          <div className="row gap-3 wrap">
-            <div className="field-label" style={{ marginBottom: 0, alignSelf: "center" }}>Path length</div>
-            {[6, 8, 10, 12, 15].map((n) => (
-              <button
-                key={n}
-                className={`btn sm ${maxPapers === n ? "primary" : ""}`}
-                onClick={() => setMaxPapers(n)}
-              >
-                {n}
-              </button>
-            ))}
+          <div>
+            <span className="label">Papers in the path</span>
+            <span className="seg" role="group" aria-label="Papers in the path">
+              {LENGTHS.map((n) => (
+                <button key={n} type="button" aria-pressed={n === length} onClick={() => set({ n: n === 10 ? "" : String(n) }, { push: false })}>{n}</button>
+              ))}
+            </span>
           </div>
         </div>
+      </PageHead>
 
-        {paperId &&
-          (path.isLoading ? (
-            <Loading label="Building the reading path..." />
-          ) : path.isError ? (
-            <ErrorState error={path.error} />
-          ) : path.data ? (
-            <div className="stack gap-4">
-              <div className="card muted" style={{ fontSize: 14 }}>{path.data.note}</div>
-              <div className="stack">
-                {path.data.steps.map((s, i) => (
-                  <Step key={s.paper_id} step={s} last={i === path.data.steps.length - 1} />
-                ))}
-              </div>
-            </div>
-          ) : null)}
-      </div>
+      {!paperId ? (
+        <div className="message" style={{ paddingLeft: 0 }}>
+          <b>Choose a paper to begin.</b>
+          The path appears as soon as you do.
+          {example && (
+            <>
+              <br />
+              <button className="btn" type="button" onClick={() => set({ paper: example.paper_id })}>Try it with {example.title}</button>
+            </>
+          )}
+        </div>
+      ) : path.isLoading ? (
+        <Loading label="Putting the papers in order…" />
+      ) : path.isError ? (
+        <ErrorState error={path.error} label="Couldn't build a reading path" />
+      ) : path.data ? (
+        <div className="sections">
+          <Section title={`${path.data.steps.length} papers, in order`} aside={path.data.note}>
+            <ol className="steps rule-top" style={{ paddingTop: 6 }}>
+              {path.data.steps.map((s) => (
+                <li key={s.paper_id} className={s.role === "target" ? "step chosen" : "step"} style={{ "--i": s.step - 1 }}>
+                  <span className="stop" aria-hidden="true">{s.step}</span>
+                  <div>
+                    <span className="role">{ROLE[s.role] || "then"}</span>
+                    <Link className="what" to={`/paper/${s.paper_id}`}>{s.title || "Untitled paper"}</Link>
+                    <span className="meta">{[(s.authors || []).slice(0, 3).join(", "), s.publication_year, `cited by ${formatNumber(s.cited_by_count)}`].filter(Boolean).join(" · ")}</span>
+                    {s.reason && s.role !== "target" && <p className="why">{s.reason}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Section>
+        </div>
+      ) : null}
     </div>
   );
 }

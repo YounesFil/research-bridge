@@ -1,126 +1,87 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { Hash, Search as SearchIcon } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
-import { useFields, useTopics } from "../api/hooks";
-import { EmptyState, ErrorState, Loading } from "../components/ui.jsx";
-import { fieldColor, formatNumber } from "../lib/fields";
+import { api } from "../api/client";
+import { useFields, usePaged } from "../api/hooks";
+import { FieldIndex, Find, Ledger, Marked, More, PageHead, Row } from "../components/Page.jsx";
+import { plural, useUrlState } from "../lib/page";
+import { formatNumber, shortField } from "../lib/fields";
 
-const LIMIT = 30;
-
-function Pager({ page, pages, onPage }) {
-  return (
-    <div className="row gap-3">
-      <button className="btn sm" disabled={page === 0} onClick={() => onPage(page - 1)}>Prev</button>
-      <span className="faint" style={{ fontSize: 13 }}>{page + 1} / {pages}</span>
-      <button className="btn sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Next</button>
-    </div>
-  );
-}
-
-function TopicCard({ topic }) {
-  return (
-    <Link to={`/topic/${topic.topic_id}`} className="card hover stack gap-3">
-      <div className="row gap-3">
-        <span className="dot" style={{ background: fieldColor(topic.field_name), width: 10, height: 10, marginTop: 6 }} />
-        <h3 className="serif clamp-2 grow" style={{ fontSize: 15.5 }}>{topic.name}</h3>
-      </div>
-      <div className="stack gap-2">
-        {topic.field_name && (
-          <span className="faint" style={{ fontSize: 12.5 }}>
-            {topic.field_name}{topic.subfield_name ? ` · ${topic.subfield_name}` : ""}
-          </span>
-        )}
-        <span className="badge" style={{ width: "fit-content" }}>
-          {formatNumber(topic.paper_count)} paper{topic.paper_count === 1 ? "" : "s"}
-        </span>
-      </div>
-    </Link>
-  );
-}
-
+// One job: find a topic. The ledger is every topic, largest first; the margin
+// narrows it to a field, exactly as on the Papers page.
 export default function Topics() {
-  const [q, setQ] = useState("");
-  const [dq, setDq] = useState("");
-  const [field, setField] = useState("");
-  const [page, setPage] = useState(0);
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setDq(q);
-      setPage(0);
-    }, 350);
-    return () => clearTimeout(t);
-  }, [q]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [get, set] = useUrlState(searchParams, setSearchParams);
+  const q = get("q");
+  const field = get("field");
 
   const fields = useFields(20);
-  const params = useMemo(
-    () => ({ q: dq || undefined, field: field || undefined, limit: LIMIT, offset: page * LIMIT }),
-    [dq, field, page],
-  );
-  const topics = useTopics(params);
-  const total = topics.data?.total ?? 0;
-  const pages = Math.ceil(total / LIMIT);
+  const topics = usePaged(["topics", q, field], (page) => api.topics({ q: q || undefined, field: field || undefined, ...page }));
+  const items = (topics.data?.pages || []).flatMap((page) => page.items);
+  const total = topics.data?.pages[0]?.total ?? 0;
+  const largest = Math.max(1, ...items.map((t) => t.paper_count));
+
+  let status = "Loading topics…";
+  if (topics.isError) status = "Not loaded";
+  else if (!topics.isPending) {
+    status = `${plural(total, "topic")}${q ? ` for “${q}”` : ""}${field ? ` in ${shortField(field)}` : ""}${total ? " · largest first" : ""}`;
+  }
 
   return (
-    <div className="page">
-      <div className="container stack gap-6">
-        <div className="stack gap-2">
-          <h1 style={{ fontSize: 24 }}>Topics</h1>
-          <p className="muted">
-            Research topics from the OpenAlex taxonomy. Each one gathers the papers that work on it, how
-            it has grown, and the topics it overlaps with.
-          </p>
-        </div>
+    <div className="container page">
+      <PageHead
+        title="Topics"
+        summary="The subjects papers are filed under, from the OpenAlex taxonomy. Each topic belongs to a subfield and a field; open one to see how it has grown and what it overlaps with."
+      >
+        <Find value={q} onChange={(text) => set({ q: text }, { push: false })} placeholder="Search topics, for example graph neural networks" label="Search topics by name" />
+      </PageHead>
 
-        <div className="card row gap-4 wrap">
-          <div className="grow" style={{ position: "relative", minWidth: 240 }}>
-            <SearchIcon size={18} className="faint" style={{ position: "absolute", left: 13, top: 12 }} />
-            <input
-              className="input"
-              style={{ paddingLeft: 42 }}
-              placeholder="Search topics, e.g. reinforcement learning, graph theory"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
+      <div className="body">
+        <div className="list hang">
+          <div className="tally">
+            <span role="status">{status}</span>
+            {(q || field) && <button className="linkish" type="button" onClick={() => setSearchParams(new URLSearchParams())}>Clear filters</button>}
           </div>
-          <select
-            className="select"
-            style={{ width: 220 }}
-            value={field}
-            onChange={(e) => {
-              setField(e.target.value);
-              setPage(0);
-            }}
-          >
-            <option value="">All fields</option>
-            {(fields.data || []).map((f) => (
-              <option key={f.field_name} value={f.field_name}>{f.field_name}</option>
-            ))}
-          </select>
+          <Ledger labels={{ title: "Topic", value: "Papers" }} variant="no-year" busy={topics.isFetching && !topics.isFetchingNextPage}>
+            {topics.isError && !items.length ? (
+              <li className="message error">
+                <b>Couldn&apos;t load topics.</b>The server did not answer.<br />
+                <button className="btn" type="button" onClick={() => topics.refetch()}>Try again</button>
+              </li>
+            ) : !topics.isPending && !items.length ? (
+              <li className="message">
+                <b>No topics match.</b>Try a shorter word, or all fields.<br />
+                <button className="btn" type="button" onClick={() => setSearchParams(new URLSearchParams())}>Clear filters</button>
+              </li>
+            ) : (
+              items.map((t, i) => (
+                <Row
+                  key={t.topic_id}
+                  to={`/topic/${t.topic_id}`}
+                  no={i + 1}
+                  title={<Marked text={t.name} query={q} />}
+                  meta={t.subfield_name}
+                  value={formatNumber(t.paper_count)}
+                  w={Math.sqrt(t.paper_count / largest).toFixed(3)}
+                  hint={`${plural(t.paper_count, "paper")} in this library`}
+                />
+              ))
+            )}
+          </Ledger>
+          <More query={topics} shown={items.length} total={total} />
         </div>
 
-        {topics.isError ? (
-          <ErrorState error={topics.error} />
-        ) : topics.isLoading ? (
-          <Loading label="Loading topics..." />
-        ) : total === 0 ? (
-          <EmptyState icon={Hash} title="No topics found" hint="Try a different search or field." />
-        ) : (
-          <>
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <span className="muted" style={{ fontSize: 13.5 }}>
-                {formatNumber(total)} topic{total === 1 ? "" : "s"}
-              </span>
-              {pages > 1 && <Pager page={page} pages={pages} onPage={setPage} />}
-            </div>
-            <div className="grid grid-3">
-              {topics.data.items.map((t) => (
-                <TopicCard key={t.topic_id} topic={t} />
-              ))}
-            </div>
-          </>
-        )}
+        <aside className="margin" aria-label="Browse">
+          <section className="by-field">
+            <h2>Fields</h2>
+            <FieldIndex fields={fields.data} counts={false} value={field} onChange={(f) => set({ field: f })} />
+            {field && (
+              <Link className="link more-link" to={`/field/${encodeURIComponent(field)}`}>
+                About {shortField(field)} →
+              </Link>
+            )}
+          </section>
+        </aside>
       </div>
     </div>
   );

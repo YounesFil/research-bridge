@@ -1,127 +1,88 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Hash, TrendingUp } from "lucide-react";
+import { useParams } from "react-router-dom";
+import Link from "../components/Link.jsx";
 
-import { useTopic, useTopicPapers } from "../api/hooks";
-import MiniTrend from "../components/MiniTrend.jsx";
+import { api } from "../api/client";
+import { usePaged, useTopic } from "../api/hooks";
+import InkRange from "../components/InkRange.jsx";
+import { IndexList, Ledger, More, PageHead, PaperRows, Section } from "../components/Page.jsx";
+import { plural } from "../lib/page";
 import { ErrorState, Loading } from "../components/ui.jsx";
-import { fieldColor, formatNumber } from "../lib/fields";
+import { formatNumber, shortField } from "../lib/fields";
+import { fillYears, peakOf } from "../lib/series";
 
-const LIMIT = 15;
-
-function RelatedTopics({ related }) {
-  return (
-    <div className="card stack gap-3">
-      <div className="section-title">Overlapping topics</div>
-      {related.length === 0 ? (
-        <p className="muted" style={{ fontSize: 13.5 }}>No strong overlaps found.</p>
-      ) : (
-        <div className="stack gap-2">
-          {related.map((t) => (
-            <Link
-              key={t.topic_id}
-              to={`/topic/${t.topic_id}`}
-              className="row gap-3 hover"
-              style={{ padding: "6px 4px", borderRadius: 8 }}
-            >
-              <span className="dot" style={{ background: fieldColor(t.field_name) }} />
-              <span className="grow clamp-1" style={{ fontSize: 13.5 }}>{t.name}</span>
-              <span className="badge" title="papers in common">{t.co_occurrence}</span>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function TopicPapers({ id }) {
-  const [page, setPage] = useState(0);
-  const papers = useTopicPapers(id, { limit: LIMIT, offset: page * LIMIT });
-  const total = papers.data?.total ?? 0;
-  const pages = Math.ceil(total / LIMIT);
-
-  return (
-    <div className="card stack gap-3">
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-        <div className="section-title">Papers in this topic</div>
-        <span className="faint" style={{ fontSize: 11.5 }}>{formatNumber(total)} total, most cited first</span>
-      </div>
-      {papers.isLoading ? (
-        <Loading />
-      ) : (
-        <>
-          <div className="stack gap-2">
-            {(papers.data?.items || []).map((p) => (
-              <Link
-                key={p.paper_id}
-                to={`/paper/${p.paper_id}`}
-                className="row gap-3 hover"
-                style={{ padding: "7px 4px", borderRadius: 8 }}
-              >
-                <span className="grow clamp-2 serif" style={{ fontSize: 14 }}>{p.title || "Untitled"}</span>
-                <span className="faint" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{p.publication_year || "-"}</span>
-                <span className="badge accent" style={{ whiteSpace: "nowrap" }}>{formatNumber(p.cited_by_count)}</span>
-              </Link>
-            ))}
-          </div>
-          {pages > 1 && (
-            <div className="row gap-3" style={{ justifyContent: "center" }}>
-              <button className="btn sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Prev</button>
-              <span className="faint" style={{ fontSize: 13 }}>{page + 1} / {pages}</span>
-              <button className="btn sm" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Next</button>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
+// One topic: how big it is, how it grew, its papers, and the topics it shares papers with.
 export default function Topic() {
   const { id } = useParams();
   const topic = useTopic(id);
+  const papers = usePaged(["topicPapers", id], (page) => api.topicPapers(id, page));
 
-  if (topic.isLoading)
-    return <div className="page"><div className="container"><Loading /></div></div>;
-  if (topic.isError)
-    return <div className="page"><div className="container"><ErrorState error={topic.error} /></div></div>;
+  if (topic.isLoading) return <div className="container page"><Loading label="Loading the topic…" /></div>;
+  if (topic.isError) return <div className="container page"><ErrorState error={topic.error} label="Couldn't load this topic" /></div>;
 
   const t = topic.data;
+  const series = fillYears(t.trend);
+  const peak = peakOf(series);
+  const related = t.related_topics || [];
+  const items = (papers.data?.pages || []).flatMap((page) => page.items);
+  const total = papers.data?.pages[0]?.total ?? t.paper_count;
+
+  const summary = (
+    <>
+      <b>{formatNumber(t.paper_count)}</b> {t.paper_count === 1 ? "paper" : "papers"} in this library
+      {series.length > 1 && <>, from <b>{series[0].year}</b> to <b>{series.at(-1).year}</b>; the busiest year was <b>{peak.year}</b>, with <b>{formatNumber(peak.value)}</b></>}.
+      {related.length > 0 && (
+        <> It shares the most papers with <Link className="link" to={`/topic/${related[0].topic_id}`}>{related[0].name}</Link>
+          {related[1] && <> and <Link className="link" to={`/topic/${related[1].topic_id}`}>{related[1].name}</Link></>}.</>
+      )}
+    </>
+  );
 
   return (
-    <div className="page">
-      <div className="container stack gap-5">
-        <Link to="/topics" className="row gap-2 faint" style={{ fontSize: 13.5, width: "fit-content" }}>
-          <ArrowLeft size={15} /> All topics
-        </Link>
+    <div className="container page">
+      <PageHead
+        trail={[
+          { to: "/topics", label: "Topics" },
+          t.field_name && { to: `/field/${encodeURIComponent(t.field_name)}`, label: shortField(t.field_name) },
+          t.subfield_name && { label: t.subfield_name },
+        ].filter(Boolean)}
+        title={t.name}
+        summary={summary}
+      />
 
-        <div className="card stack gap-3 pad-lg">
-          <div className="row gap-3">
-            <Hash size={22} style={{ color: fieldColor(t.field_name), marginTop: 4 }} />
-            <h1 className="serif grow" style={{ fontSize: 26, lineHeight: 1.18 }}>{t.name}</h1>
-          </div>
-          <div className="row gap-3 wrap" style={{ fontSize: 13 }}>
-            {t.field_name && (
-              <Link to={`/field/${encodeURIComponent(t.field_name)}`} className="badge">
-                <span className="dot" style={{ background: fieldColor(t.field_name) }} /> {t.field_name}
-              </Link>
-            )}
-            {t.subfield_name && <span className="tag">{t.subfield_name}</span>}
-            {t.domain_name && <span className="faint">{t.domain_name}</span>}
-            <span className="badge accent">{formatNumber(t.paper_count)} papers</span>
-          </div>
+      <div className="sections">
+        <Section title="Papers per year">
+          <InkRange series={series} unit="papers" />
+        </Section>
+
+        <div className="body" style={{ marginTop: 0 }}>
+          <Section title="Papers" aside={`${plural(total, "paper")}, most cited first`} className="list">
+            <Ledger labels={{ title: "Paper", year: "Year", value: "Cited by" }} busy={papers.isFetching && !papers.isFetchingNextPage}>
+              {papers.isPending ? <li className="message"><b>Loading papers…</b></li> : <PaperRows papers={items} />}
+            </Ledger>
+            <More query={papers} shown={items.length} total={total} />
+          </Section>
+
+          <aside className="margin" aria-label="Related topics">
+            <section>
+              <h2>Shares papers with</h2>
+              {related.length ? (
+                <IndexList
+                  label="Topics that share papers with this one"
+                  items={related.map((r) => ({
+                    key: r.topic_id,
+                    to: `/topic/${r.topic_id}`,
+                    label: r.name,
+                    count: formatNumber(r.co_occurrence),
+                    title: `${plural(r.co_occurrence, "paper")} filed under both`,
+                  }))}
+                />
+              ) : (
+                <p className="note">No other topic shares its papers.</p>
+              )}
+              {related.length > 0 && <p className="note" style={{ marginTop: 12 }}>The number is how many papers are filed under both.</p>}
+            </section>
+          </aside>
         </div>
-
-        <div className="grid grid-2">
-          <div className="card stack gap-3">
-            <div className="section-title row gap-2"><TrendingUp size={14} /> Publications by year</div>
-            <MiniTrend data={t.trend} height={210} />
-          </div>
-          <RelatedTopics related={t.related_topics || []} />
-        </div>
-
-        <TopicPapers id={id} />
       </div>
     </div>
   );

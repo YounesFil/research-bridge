@@ -92,14 +92,15 @@ class Importer:
         )
 
     def _upsert_topic(self, cur, topic: dict) -> None:
-        cur.execute(
-            """INSERT INTO topics (topic_id, name, subfield_name, field_name, domain_name)
-               VALUES (%(topic_id)s, %(name)s, %(subfield_name)s, %(field_name)s, %(domain_name)s)
-               ON DUPLICATE KEY UPDATE name = VALUES(name),
-                                       subfield_name = VALUES(subfield_name),
-                                       field_name = VALUES(field_name),
-                                       domain_name = VALUES(domain_name)""",
-            topic,
+        # stored procedure fills domains -> fields -> subfields -> topics
+        cur.callproc(
+            "sp_upsert_topic",
+            (
+                topic["topic_id"], topic["name"],
+                topic["subfield_id"], topic["subfield_name"],
+                topic["field_id"], topic["field_name"],
+                topic["domain_id"], topic["domain_name"],
+            ),
         )
 
     def _link_topic(self, cur, paper_id: str, topic_id: str, score) -> None:

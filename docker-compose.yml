@@ -1,5 +1,6 @@
 # Optional: run MySQL 8 in a container for teammates who do not have a local
-# MySQL install. The schema is loaded automatically on first start.
+# MySQL install. The schema, routines and seed row are loaded automatically on
+# first start (then run the import, see docs/SETUP.md).
 #
 #   docker compose up -d
 #
@@ -21,6 +22,8 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/routines.sql:/docker-entrypoint-initdb.d/02_routines.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/03_seed.sql:ro
 
 volumes:
   mysql_data:

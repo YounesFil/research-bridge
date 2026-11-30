@@ -2,18 +2,18 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Link from "../components/Link.jsx";
 
-import { useCollection, useCollectionMutations, useCollectionRecommendations, useCollections } from "../api/hooks";
+import { useActivity, useCollection, useCollectionMutations, useCollectionRecommendations, useCollections } from "../api/hooks";
 import { Ledger, PageHead, Row, Section, SlimPapers } from "../components/Page.jsx";
 import { plural, useUrlState } from "../lib/page";
 import { ErrorState, Loading } from "../components/ui.jsx";
 import { paperMeta } from "../lib/papersQuery";
 
-// One collection: its papers, renaming and deleting it, and what to read next.
-function Shelf({ id, onDeleted }) {
+// One collection: its papers, renaming, duplicating and deleting it, and what to read next.
+function Shelf({ id, onDeleted, onCopied }) {
   const detail = useCollection(id);
   const recs = useCollectionRecommendations(id, 8);
-  const { update, remove, removePaper, addPaper } = useCollectionMutations();
-  const [mode, setMode] = useState(null); // null | "rename" | "delete"
+  const { update, remove, removePaper, addPaper, copy } = useCollectionMutations();
+  const [mode, setMode] = useState(null); // null | "rename" | "copy" | "delete"
   const [name, setName] = useState("");
   const [removed, setRemoved] = useState(null);
 
@@ -27,14 +27,28 @@ function Shelf({ id, onDeleted }) {
     e.preventDefault();
     if (name.trim()) update.mutate({ id, body: { name: name.trim() } }, { onSuccess: () => setMode(null) });
   };
+  // copies the list in one transaction on the server (sp_copy_collection)
+  const duplicate = (e) => {
+    e.preventDefault();
+    if (name.trim()) copy.mutate({ id, name: name.trim() }, { onSuccess: (c) => { setMode(null); onCopied(c.collection_id); } });
+  };
+  // e.g. a name that's already taken comes back as 409 from the UNIQUE key
+  const error = mode === "rename" ? update.error : mode === "copy" ? copy.error : null;
 
   let line;
-  if (mode === "rename") {
+  if (mode === "rename" || mode === "copy") {
+    const pending = mode === "rename" ? update.isPending : copy.isPending;
     line = (
-      <form className="inline-form" style={{ marginTop: 0, maxWidth: 520 }} onSubmit={rename}>
-        <input aria-label="New name for this collection" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        <button className="btn sm" type="submit" disabled={!name.trim() || update.isPending}>Save</button>
+      <form className="inline-form" style={{ marginTop: 0, maxWidth: 520 }} onSubmit={mode === "rename" ? rename : duplicate}>
+        <input
+          aria-label={mode === "rename" ? "New name for this collection" : "Name for the copy"}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoFocus
+        />
+        <button className="btn sm" type="submit" disabled={!name.trim() || pending}>{mode === "rename" ? "Save" : "Duplicate"}</button>
         <button className="linkish" type="button" onClick={() => setMode(null)}>Cancel</button>
+        {error && <span role="alert" style={{ color: "var(--cinnabar)" }}>{error.message}</span>}
       </form>
     );
   } else if (mode === "delete") {
@@ -52,6 +66,7 @@ function Shelf({ id, onDeleted }) {
       <span className="row gap-4 wrap">
         <span>{plural(c.papers.length, "paper")}{c.papers.length > 1 ? ", in the order you saved them" : ""}</span>
         <button className="linkish" type="button" onClick={() => { setName(c.name); setMode("rename"); }}>Rename</button>
+        <button className="linkish" type="button" onClick={() => { setName(`${c.name} (copy)`); setMode("copy"); }}>Duplicate</button>
         <button className="linkish" type="button" onClick={() => setMode("delete")}>Delete</button>
       </span>
     );
@@ -94,6 +109,39 @@ function Shelf({ id, onDeleted }) {
   );
 }
 
+const DID = {
+  add_to_collection: "Saved to",
+  remove_from_collection: "Took out of",
+  note_created: "Wrote a note on",
+  note_edited: "Edited a note on",
+  note_deleted: "Deleted a note on",
+};
+
+// what you did lately, straight from activity_log (filled by triggers in the database)
+function RecentActivity() {
+  const activity = useActivity(8);
+  const rows = activity.data || [];
+  if (!rows.length) return null;
+  return (
+    <section>
+      <h2>Recent activity</h2>
+      <ul className="index">
+        {rows.map((a) => (
+          <li key={a.log_id}>
+            <Link to={a.paper_id ? `/paper/${a.paper_id}` : "/collections"}>
+              <span>
+                {DID[a.action] || a.action} {a.collection_name ? `${a.collection_name}: ` : ""}
+                {a.paper_title || a.paper_id}
+              </span>
+              <small>{new Date(a.created_at).toLocaleDateString()}</small>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // One job: keep papers to come back to. The margin lists your collections.
 export default function Collections() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -123,6 +171,7 @@ export default function Collections() {
     <form className="inline-form" onSubmit={submit}>
       <input aria-label="New collection name" placeholder="Name a new collection" value={name} onChange={(e) => setName(e.target.value)} />
       <button className="btn sm" type="submit" disabled={!name.trim() || create.isPending}>Create</button>
+      {create.error && <span role="alert" style={{ color: "var(--cinnabar)" }}>{create.error.message}</span>}
     </form>
   );
 
@@ -146,7 +195,12 @@ export default function Collections() {
       <PageHead trail={[{ label: "Your collections" }]} title={current.name} summary={current.description || undefined} />
       <div className="body" style={{ marginTop: 28 }}>
         <div className="list">
-          <Shelf key={current.collection_id} id={current.collection_id} onDeleted={() => setSearchParams(new URLSearchParams())} />
+          <Shelf
+            key={current.collection_id}
+            id={current.collection_id}
+            onDeleted={() => setSearchParams(new URLSearchParams())}
+            onCopied={(cid) => set({ c: String(cid) })}
+          />
         </div>
         <aside className="margin" aria-label="Your collections">
           <section className="lead">
@@ -162,6 +216,7 @@ export default function Collections() {
             </ul>
             {newForm}
           </section>
+          <RecentActivity />
         </aside>
       </div>
     </div>

@@ -54,7 +54,7 @@ The research map — every paper placed by the content of its abstract, colored 
 ## Stack
 
 - **Database:** MySQL 8
-- **Backend:** Python 3.12, FastAPI, mysql-connector-python, httpx, scikit-learn, networkx
+- **Backend:** Python 3.12, FastAPI, mysql-connector-python, httpx, scikit-learn
 - **Frontend:** React, Vite, React Router, TanStack Query, Cytoscape.js, Recharts
 - **Data:** the OpenAlex API (no key required)
 
@@ -66,7 +66,7 @@ topic.
 
 | Path        | Purpose                                                          |
 |-------------|------------------------------------------------------------------|
-| `db/`       | MySQL schema, bootstrap script, and seed data                    |
+| `db/`       | schema, routines (views/procs/triggers/events), queries, seed    |
 | `backend/`  | FastAPI application, the OpenAlex ingestion pipeline, and tests   |
 | `frontend/` | React + Vite single-page app                                     |
 | `docs/`     | Setup guide, architecture notes, and API reference               |
@@ -78,7 +78,8 @@ Full instructions are in [docs/SETUP.md](docs/SETUP.md). The short version:
 ```bash
 # 1. Create the database and application user (once, as MySQL root)
 mysql -u root -p < db/bootstrap.sql
-mysql -u rb_app -p research_bridge < db/schema.sql
+mysql -u root -p research_bridge < db/schema.sql
+mysql -u root -p research_bridge < db/routines.sql
 
 # 2. Backend
 cd backend

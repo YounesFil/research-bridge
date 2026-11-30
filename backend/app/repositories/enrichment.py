@@ -47,7 +47,9 @@ def get_citation_history(paper_id: str) -> list[CitationHistoryPoint]:
 def get_links(paper_id: str) -> PaperLinks | None:
     """Return the paper's open-access links, venue, and DOI, or None if missing."""
     row = fetch_one(
-        "SELECT paper_id, oa_url, pdf_url, is_oa, venue, doi FROM papers WHERE paper_id = %s",
+        """SELECT p.paper_id, p.oa_url, p.pdf_url, p.is_oa, v.name AS venue, p.doi
+           FROM papers p LEFT JOIN venues v ON v.venue_id = p.venue_id
+           WHERE p.paper_id = %s""",
         (paper_id,),
     )
     if not row:

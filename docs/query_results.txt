@@ -1,0 +1,284 @@
++----------------------------------------------+------------+------------------------------------------------------------------+------------------+----------------+
+| field_name                                   | field_rank | title                                                            | publication_year | cited_by_count |
++----------------------------------------------+------------+------------------------------------------------------------------+------------------+----------------+
+| Biochemistry, Genetics and Molecular Biology |          1 | Moderated estimation of fold change and dispersion for RNA-s     |             2014 |         107723 |
+| Biochemistry, Genetics and Molecular Biology |          2 | A short history of SHELX                                         |             2007 |          91726 |
+| Biochemistry, Genetics and Molecular Biology |          3 | Gapped BLAST and PSI-BLAST: a new generation of protein data     |             1997 |          79445 |
+| Computer Science                             |          1 | Deep Residual Learning for Image Recognition                     |             2016 |         291085 |
+| Computer Science                             |          2 | Adam: A Method for Stochastic Optimization                       |             2015 |         138273 |
+| Computer Science                             |          3 | Long Short-Term Memory                                           |             1997 |         136042 |
+| Decision Sciences                            |          1 | Evaluating Structural Equation Models with Unobservable Vari     |             1981 |         134919 |
+| Decision Sciences                            |          2 | Perceived Usefulness, Perceived Ease of Use, and User Accept     |             1989 |         104831 |
+| Decision Sciences                            |          3 | Fuzzy sets                                                       |             1965 |          92979 |
+| Engineering                                  |          1 | Vision meets robotics: The KITTI dataset                         |             2013 |          12182 |
+| Engineering                                  |          2 | The origins and the future of microfluidics                      |             2006 |          11463 |
+| Engineering                                  |          3 | nuScenes: A Multimodal Dataset for Autonomous Driving            |             2020 |          11429 |
+| Mathematics                                  |          1 | Random Forests                                                   |             2001 |         171569 |
+| Mathematics                                  |          2 | Controlling the False Discovery Rate: A Practical and Powerf     |             1995 |         124755 |
+| Mathematics                                  |          3 | Fitting Linear Mixed-Effects Models Using lme4                   |             2015 |         107817 |
+| Medicine                                     |          1 | “Mini-mental state”. A practical method for grading the cogn     |             1975 |          97396 |
+| Medicine                                     |          2 | Gene Ontology: tool for the unification of biology               |             2000 |          48976 |
+| Medicine                                     |          3 | Global cancer statistics                                         |             2011 |          39048 |
+| Neuroscience                                 |          1 | Studies of interference in serial verbal reactions.              |             1935 |          22290 |
+| Neuroscience                                 |          2 | Receptive fields, binocular interaction and functional archi     |             1962 |          15760 |
+| Neuroscience                                 |          3 | An Integrative Theory of Prefrontal Cortex Function              |             2001 |          15404 |
+| Social Sciences                              |          1 | Three Approaches to Qualitative Content Analysis                 |             2005 |          59909 |
+| Social Sciences                              |          2 | Qualitative content analysis in nursing research: concepts,      |             2003 |          36753 |
+| Social Sciences                              |          3 | The qualitative content analysis process                         |             2008 |          34174 |
++----------------------------------------------+------------+------------------------------------------------------------------+------------------+----------------+
++----------------------------------------------+----------------------------------------------+-----------+-----------------------------------+
+| citing_field                                 | cited_field                                  | citations | pct_of_citing_fields_outside_refs |
++----------------------------------------------+----------------------------------------------+-----------+-----------------------------------+
+| Engineering                                  | Computer Science                             |       684 |                              93.6 |
+| Computer Science                             | Neuroscience                                 |       488 |                              23.5 |
+| Medicine                                     | Computer Science                             |       473 |                              66.8 |
+| Computer Science                             | Mathematics                                  |       407 |                              19.6 |
+| Computer Science                             | Engineering                                  |       385 |                              18.6 |
+| Neuroscience                                 | Computer Science                             |       288 |                              71.6 |
+| Biochemistry, Genetics and Molecular Biology | Computer Science                             |       278 |                              60.8 |
+| Computer Science                             | Medicine                                     |       193 |                               9.3 |
+| Computer Science                             | Biochemistry, Genetics and Molecular Biology |       181 |                               8.7 |
+| Social Sciences                              | Computer Science                             |       178 |                              60.5 |
+| Mathematics                                  | Computer Science                             |       172 |                              74.8 |
+| Computer Science                             | Social Sciences                              |       124 |                               6.0 |
++----------------------------------------------+----------------------------------------------+-----------+-----------------------------------+
++----------------------+-------------+-----------------+---------+-----------+
+| name                 | paper_count | total_citations | h_index | active    |
++----------------------+-------------+-----------------+---------+-----------+
+| Yoshua Bengio        |         112 |          535186 |      94 | 1991-2024 |
+| Yann LeCun           |          83 |          282477 |      68 | 1985-2024 |
+| Geoffrey E. Hinton   |          67 |          599848 |      64 | 1985-2020 |
+| Jürgen Schmidhuber   |          85 |          211493 |      64 | 1989-2021 |
+| Quoc Viet Le         |          61 |          265272 |      61 | 2009-2023 |
+| Koray Kavukcuoglu    |          41 |          229165 |      39 | 2009-2024 |
+| Ilya Sutskever       |          29 |          438388 |      29 | 2008-2024 |
+| Majid Ezzati         |          28 |           76253 |      28 | 2002-2016 |
+| Oriol Vinyals        |          27 |          227942 |      27 | 2014-2024 |
+| Andrew Y. Ng         |          26 |           93073 |      26 | 2001-2016 |
+| Andrew Zisserman     |          25 |          189113 |      25 | 2002-2023 |
+| Ruslan Salakhutdinov |          25 |          130124 |      25 | 2006-2019 |
++----------------------+-------------+-----------------+---------+-----------+
++--------------+--------+-----------------+---------------+
+| country_code | papers | total_citations | avg_citations |
++--------------+--------+-----------------+---------------+
+| US           |   2765 |        10228350 |          3699 |
+| GB           |    512 |         1656151 |          3235 |
+| CA           |    414 |         1696353 |          4097 |
+| DE           |    371 |         1370342 |          3694 |
+| CN           |    264 |          581767 |          2204 |
+| CH           |    227 |          649530 |          2861 |
+| FR           |    216 |          680926 |          3152 |
+| AU           |    145 |          535026 |          3690 |
+| NL           |    120 |          428239 |          3569 |
+| IT           |    116 |          338185 |          2915 |
++--------------+--------+-----------------+---------------+
++--------+-------------------------+---------------+-------------------+
+| decade | papers_with_affiliation | international | pct_international |
++--------+-------------------------+---------------+-------------------+
+|   1970 |                      64 |             2 |               3.1 |
+|   1980 |                     195 |             8 |               4.1 |
+|   1990 |                     655 |            74 |              11.3 |
+|   2000 |                     932 |           171 |              18.3 |
+|   2010 |                    2121 |           637 |              30.0 |
+|   2020 |                     514 |           139 |              27.0 |
++--------+-------------------------+---------------+-------------------+
++---------------------------------------------+--------------+--------+---------------+
+| name                                        | country_code | papers | avg_citations |
++---------------------------------------------+--------------+--------+---------------+
+| Vanderbilt University                       | US           |      7 |         17725 |
+| OpenAI (United States)                      | US           |     23 |         17050 |
+| Monash University                           | AU           |      6 |         16128 |
+| University of Birmingham                    | GB           |      8 |         13987 |
+| University of Newcastle Australia           | AU           |      7 |         13800 |
+| National Cancer Institute                   | US           |      6 |         13267 |
+| Whitehead Institute for Biomedical Research | US           |      5 |         12823 |
+| Umeå University                             | SE           |      5 |         12728 |
+| European Molecular Biology Laboratory       | DE           |     11 |         12504 |
+| University of Freiburg                      | DE           |     15 |         12245 |
++---------------------------------------------+--------------+--------+---------------+
++----------------------------------------------------+------------+--------+---------------+----------------------+
+| venue                                              | venue_type | papers | avg_citations | best_paper_citations |
++----------------------------------------------------+------------+--------+---------------+----------------------+
+| Nature Methods                                     | journal    |     14 |         16103 |                73050 |
+| Genome biology                                     | journal    |     16 |         12333 |               107723 |
+| Psychological Review                               | journal    |     16 |         11050 |                83714 |
+| Journal of Machine Learning Research               | journal    |     23 |         10931 |                71009 |
+| International Journal of Computer Vision           | journal    |     20 |         10064 |                62960 |
+| Communications of the ACM                          | journal    |     14 |          9575 |                94628 |
+| Machine Learning                                   | journal    |     43 |          8764 |               171569 |
+| Nature                                             | journal    |     75 |          7487 |               112173 |
+| IEEE Computer Society Conference on Computer Visio | conference |    212 |          7108 |               291085 |
+| IEEE Transactions on Pattern Analysis and Machine  | journal    |     45 |          5154 |                74986 |
++----------------------------------------------------+------------+--------+---------------+----------------------+
++----------------------------------------------+--------+--------------------+-------------------+
+| field_name                                   | papers | pct_oa_before_2010 | pct_oa_since_2010 |
++----------------------------------------------+--------+--------------------+-------------------+
+| Biochemistry, Genetics and Molecular Biology |    385 |               60.9 |              88.9 |
+| Mathematics                                  |    162 |               28.2 |              78.9 |
+| Computer Science                             |   3245 |               34.7 |              76.9 |
+| Social Sciences                              |    129 |               17.8 |              75.0 |
+| Economics, Econometrics and Finance          |    123 |               35.4 |              66.7 |
+| Medicine                                     |    310 |               46.9 |              64.4 |
+| Neuroscience                                 |    302 |               25.9 |              63.8 |
+| Decision Sciences                            |    121 |               27.7 |              57.9 |
+| Engineering                                  |    197 |               17.1 |              46.5 |
++----------------------------------------------+--------+--------------------+-------------------+
++---------------------------------------------------------+------------------+-----------+-------------+--------+
+| title                                                   | publication_year | recent_3y | previous_3y | growth |
++---------------------------------------------------------+------------------+-----------+-------------+--------+
+| YOLOv7: Trainable Bag-of-Freebies Sets New State-of-the |             2023 |     12845 |         220 |   58.4 |
+| Retrieval-Augmented Generation for Knowledge-Intensive  |             2020 |      9202 |         344 |   26.8 |
+| PaLM: Scaling Language Modeling with Pathways           |             2022 |      7397 |         320 |   23.1 |
+| Evaluating Large Language Models Trained on Code        |             2021 |      7982 |         382 |   20.9 |
+| Retrieval-Augmented Generation for Knowledge-Intensive  |             2020 |      4554 |         220 |   20.7 |
+| Finetuned Language Models Are Zero-Shot Learners        |             2022 |      4481 |         242 |   18.5 |
+| A ConvNet for the 2020s                                 |             2022 |      8944 |         528 |   16.9 |
+| Learning Transferable Visual Models From Natural Langua |             2021 |     40219 |        2424 |   16.6 |
+| On the Opportunities and Risks of Foundation Models     |             2021 |      7416 |         539 |   13.8 |
+| Think you have Solved Question Answering? Try ARC, the  |             2018 |      3339 |         248 |   13.5 |
++---------------------------------------------------------+------------------+-----------+-------------+--------+
++----------------------------------------------+--------------------+-------------------+----------------------+
+| field_name                                   | references_counted | avg_reference_age | oldest_reference_age |
++----------------------------------------------+--------------------+-------------------+----------------------+
+| Decision Sciences                            |                566 |              12.3 |                   55 |
+| Neuroscience                                 |               1597 |               9.8 |                  125 |
+| Economics, Econometrics and Finance          |                697 |               9.0 |                   65 |
+| Biochemistry, Genetics and Molecular Biology |               1867 |               6.1 |                   87 |
+| Medicine                                     |               1175 |               6.0 |                   64 |
+| Computer Science                             |              36939 |               5.3 |                  331 |
+| Engineering                                  |                919 |               4.7 |                   61 |
++----------------------------------------------+--------------------+-------------------+----------------------+
++---------------+---------------+---------------+----------------------------------------------------+------------------+----------------+------------------+
+| pagerank_rank | citation_rank | places_gained | title                                              | publication_year | cited_by_count | main_field       |
++---------------+---------------+---------------+----------------------------------------------------+------------------+----------------+------------------+
+|             6 |          2724 |          2718 | On associative memory                              |             1980 |            475 | Computer Science |
+|            33 |          2427 |          2394 | Connectionist learning of belief networks          |             1992 |            632 | Computer Science |
+|            29 |          2153 |          2124 | Some Studies in Machine Learning Using the Game of |             1967 |            815 | Computer Science |
+|            30 |          1846 |          1816 | Cognitron: A self-organizing multilayered neural n |             1975 |           1079 | Computer Science |
+|            15 |          1796 |          1781 | Shape representation in the inferior temporal cort |             1995 |           1129 | Neuroscience     |
+|            34 |          1680 |          1646 | Unsupervised Learning                              |             1989 |           1257 | Computer Science |
+|            25 |          1623 |          1598 | Visual properties of neurons in a polysensory area |             1981 |           1320 | Psychology       |
+|            32 |          1582 |          1550 | The "Wake-Sleep" Algorithm for Unsupervised Neural |             1995 |           1365 | Computer Science |
+|            10 |          1417 |          1407 | Self-organization of orientation sensitive cells i |             1973 |           1646 | Neuroscience     |
+|            40 |          1445 |          1405 | Stimulus-selective properties of inferior temporal |             1984 |           1597 | Neuroscience     |
++---------------+---------------+---------------+----------------------------------------------------+------------------+----------------+------------------+
++-------------+---------------------+-----------------------------------------------+-----------------------------------------------+
+| shared_refs | check_with_function | paper_a                                       | paper_b                                       |
++-------------+---------------------+-----------------------------------------------+-----------------------------------------------+
+|          91 |                  91 | A Survey of Large Language Models             | The Llama 3 Herd of Models                    |
+|          65 |                  65 | My First Deep Learning System of 1991 + Deep  | Deep learning in neural networks: An overview |
+|          64 |                  64 | A Survey of Large Language Models             | Qwen Technical Report                         |
+|          63 |                  63 | A Survey of Large Language Models             | The Falcon Series of Open Language Models     |
+|          62 |                  62 | Practical Recommendations for Gradient-Based  | Representation Learning: A Review and New Per |
+|          58 |                  58 | Holistic Evaluation of Language Models        | A Survey of Large Language Models             |
+|          57 |                  57 | Learning Deep Architectures for AI            | Representation Learning: A Review and New Per |
+|          57 |                  57 | Self-Delimiting Neural Networks               | Deep learning in neural networks: An overview |
++-------------+---------------------+-----------------------------------------------+-----------------------------------------------+
++----------------+-----------------------------------------------+-----------------------------------------------+
+| cited_together | paper_a                                       | paper_b                                       |
++----------------+-----------------------------------------------+-----------------------------------------------+
+|            124 | Microsoft COCO: Common Objects in Context     | Deep Residual Learning for Image Recognition  |
+|            110 | Very Deep Convolutional Networks for Large-Sc | Going deeper with convolutions                |
+|            102 | ImageNet: A large-scale hierarchical image da | Deep Residual Learning for Image Recognition  |
+|            101 | Very Deep Convolutional Networks for Large-Sc | Deep Residual Learning for Image Recognition  |
+|            100 | Very Deep Convolutional Networks for Large-Sc | ImageNet classification with deep convolution |
+|             96 | ImageNet Large Scale Visual Recognition Chall | Deep Residual Learning for Image Recognition  |
+|             91 | Going deeper with convolutions                | Deep Residual Learning for Image Recognition  |
+|             90 | Very Deep Convolutional Networks for Large-Sc | ImageNet classification with deep convolution |
++----------------+-----------------------------------------------+-----------------------------------------------+
++---------------------+---------------------+--------------+-----------------+
+| author_1            | author_2            | joint_papers | joint_citations |
++---------------------+---------------------+--------------+-----------------+
+| Yoshua Bengio       | Aaron C. Courville  |           19 |           53389 |
+| Ronald M. Summers   | Le Lü               |           17 |           10159 |
+| Yoshua Bengio       | Pascal Vincent      |           16 |           44802 |
+| Yoshua Bengio       | Kyunghyun Cho       |           14 |          115529 |
+| Yann LeCun          | John S. Denker      |           14 |           27676 |
+| Pheng‐Ann Heng      | Hao Chen            |           13 |            5210 |
+| Ross Girshick       | Kaiming He          |           12 |          252894 |
+| Jürgen Schmidhuber  | Dan Claudiu Ciresan |           12 |           13582 |
+| Yann LeCun          | Koray Kavukcuoglu   |           12 |            8056 |
+| Yann LeCun          | Yoshua Bengio       |           11 |          189774 |
++---------------------+---------------------+--------------+-----------------+
++--------------------------------------------+------------------+----------------+----------------+---------+
+| topic                                      | field_name       | papers_2010_16 | papers_2017_23 | change_ |
++--------------------------------------------+------------------+----------------+----------------+---------+
+| Topic Modeling                             | Computer Science |            115 |            412 |     297 |
+| Natural Language Processing Techniques     | Computer Science |             77 |            307 |     230 |
+| Domain Adaptation and Few-Shot Learning    | Computer Science |            161 |            299 |     138 |
+| Multimodal Machine Learning Applications   | Computer Science |             39 |            148 |     109 |
+| Ethics and Social Impacts of AI            | Computer Science |              4 |             76 |      72 |
+| Visual Attention and Saliency Detection    | Computer Science |             52 |             94 |      42 |
+| Adversarial Robustness in Machine Learning | Computer Science |              6 |             46 |      40 |
+| Hate Speech and Cyberbullying Detection    | Computer Science |              2 |             32 |      30 |
+| Explainable Artificial Intelligence (XAI)  | Computer Science |             10 |             38 |      28 |
+| Machine Learning and Data Classification   | Computer Science |             36 |             64 |      28 |
++--------------------------------------------+------------------+----------------+----------------+---------+
++-------+--------+--------+
+| depth | decade | papers |
++-------+--------+--------+
+|     1 |   1970 |      1 |
+|     1 |   1990 |      3 |
+|     1 |   2000 |      5 |
+|     1 |   2010 |     86 |
+|     1 |   2020 |     26 |
+|     2 |   1950 |      1 |
+|     2 |   1960 |      1 |
+|     2 |   1970 |      1 |
+|     2 |   1980 |     12 |
+|     2 |   1990 |     77 |
+|     2 |   2000 |     40 |
+|     2 |   2010 |    263 |
+|     2 |   2020 |     11 |
+|     3 |   1910 |      1 |
+|     3 |   1930 |      3 |
+|     3 |   1940 |      3 |
+|     3 |   1950 |      5 |
+|     3 |   1960 |     12 |
+|     3 |   1970 |     17 |
+|     3 |   1980 |     88 |
+|     3 |   1990 |    180 |
+|     3 |   2000 |    198 |
+|     3 |   2010 |    396 |
+|     3 |   2020 |     39 |
++-------+--------+--------+
++------+-------------+-------------+--------------------+------------------------------------------------------------------------------------------------+------------------+
+| step | paper_id    | parent_id   | parent_cites_child | title                                                                                          | publication_year |
++------+-------------+-------------+--------------------+------------------------------------------------------------------------------------------------+------------------+
+|    0 | W2116360511 | NULL        |               NULL | Receptive fields, binocular interaction and functional architecture in the cat's visual cortex |             1962 |
+|    1 | W3138516171 | W2116360511 |                  0 | Swin Transformer: Hierarchical Vision Transformer using Shifted Windows                        |             2021 |
+|    2 | W3085139254 | W3138516171 |                  0 | Efficient Transformers: A Survey                                                               |             2022 |
+|    3 | W3030163527 | W3085139254 |                  1 | Language Models are Few-Shot Learners                                                          |             2020 |
++------+-------------+-------------+--------------------+------------------------------------------------------------------------------------------------+------------------+
++------+-------------+----------------------------------------------------------------------------------+------------------+-------+--------------+-------------+
+| step | paper_id    | title                                                                            | publication_year | layer | prereq_count | later_count |
++------+-------------+----------------------------------------------------------------------------------+------------------+-------+--------------+-------------+
+|    1 | W2147800946 | Backpropagation Applied to Handwritten Zip Code Recognition                      |             1989 |     0 |            0 |           3 |
+|    2 | W2108598243 | ImageNet: A large-scale hierarchical image database                              |             2009 |     0 |            0 |           1 |
+|    3 | W2031489346 | The Pascal Visual Object Classes (VOC) Challenge                                 |             2009 |     0 |            0 |           2 |
+|    4 | W2168356304 | Object Detection with Discriminatively Trained Part-Based Models                 |             2009 |     0 |            0 |           1 |
+|    5 | W2163605009 | ImageNet classification with deep convolutional neural networks                  |             2017 |     0 |            0 |           2 |
+|    6 | W2112796928 | Gradient-based learning applied to document recognition                          |             1998 |     1 |            1 |           1 |
+|    7 | W2102605133 | Rich Feature Hierarchies for Accurate Object Detection and Semantic Segmentation |             2014 |     2 |            6 |           1 |
+|    8 | W2194775991 | Deep Residual Learning for Image Recognition                                     |             2016 |     3 |            4 |           0 |
++------+-------------+----------------------------------------------------------------------------------+------------------+-------+--------------+-------------+
++----------+-------------------------+----------------+---------------------------------------------------------+
+| username | collection              | cites_how_many | suggestion                                              |
++----------+-------------------------+----------------+---------------------------------------------------------+
+| alice    | RL basics               |              4 | Multi-Agent Actor-Critic for Mixed Cooperative-Competit |
+| alice    | RL basics               |              4 | Dream to Control: Learning Behaviors by Latent Imaginat |
+| alice    | RL basics               |              4 | Emergence of Locomotion Behaviours in Rich Environments |
+| demo     | LLM reading list        |              7 | Llama 2: Open Foundation and Fine-Tuned Chat Models     |
+| demo     | LLM reading list        |              7 | A Survey of Large Language Models                       |
+| demo     | LLM reading list        |              5 | GPT-4 Technical Report                                  |
+| demo     | Vision: neurons to CNNs |              4 | Swin Transformer: Hierarchical Vision Transformer using |
+| demo     | Vision: neurons to CNNs |              3 | Feature Pyramid Networks for Object Detection           |
+| demo     | Vision: neurons to CNNs |              3 | DeepLab: Semantic Image Segmentation with Deep Convolut |
++----------+-------------------------+----------------+---------------------------------------------------------+
++----------+-------------+--------------+-------+------------------------------------+
+| username | collections | saved_papers | notes | last_activity                      |
++----------+-------------+--------------+-------+------------------------------------+
+| alice    |           1 |            6 |     2 | note_created @ 2026-11-29 10:26:54 |
+| bob      |           1 |            6 |     3 | note_created @ 2026-11-29 10:26:54 |
+| demo     |           2 |           14 |     2 | note_created @ 2026-11-29 10:26:54 |
++----------+-------------+--------------+-------+------------------------------------+

@@ -185,15 +185,22 @@ def normalize_work(work: dict) -> dict:
     topics = []
     for topic in work.get("topics", []):
         topic_id = short_id(topic.get("id"))
-        if not topic_id:
+        sub = topic.get("subfield") or {}
+        field = topic.get("field") or {}
+        domain = topic.get("domain") or {}
+        # topics table needs the whole chain, skip the (rare) incomplete ones
+        if not (topic_id and sub.get("id") and field.get("id") and domain.get("id")):
             continue
         topics.append(
             {
                 "topic_id": topic_id,
                 "name": topic.get("display_name") or "Unknown",
-                "subfield_name": (topic.get("subfield") or {}).get("display_name"),
-                "field_name": (topic.get("field") or {}).get("display_name"),
-                "domain_name": (topic.get("domain") or {}).get("display_name"),
+                "subfield_id": int(short_id(sub["id"])),
+                "subfield_name": sub.get("display_name") or "Unknown",
+                "field_id": int(short_id(field["id"])),
+                "field_name": field.get("display_name") or "Unknown",
+                "domain_id": int(short_id(domain["id"])),
+                "domain_name": domain.get("display_name") or "Unknown",
                 "score": topic.get("score"),
             }
         )
@@ -206,11 +213,9 @@ def normalize_work(work: dict) -> dict:
 def parse_enrichment(work: dict) -> dict:
     """Extract the enrichment fields from an OpenAlex work.
 
-    Returns a dict with the paper's open-access links and venue, its per-year
-    citation history, and one (author_id, affiliation) pair for each authorship
-    that names an institution. Author affiliations with no institution are
-    omitted so the enrichment pass never overwrites a known affiliation with
-    null. String fields are clipped to their destination column widths.
+    Returns the paper's open-access links, its venue (or None), the per-year
+    citation history, and one (author_id, institution) pair per authorship that
+    names an institution. Strings are clipped to their column widths.
     """
     pid = short_id(work.get("id"))
 
@@ -224,7 +229,13 @@ def parse_enrichment(work: dict) -> dict:
     pdf_url = _clip(primary.get("pdf_url") or best_oa.get("pdf_url"), 1000)
 
     source = primary.get("source") or {}
-    venue = _clip(source.get("display_name"), 500)
+    venue = None
+    if source.get("id") and source.get("display_name"):
+        venue = {
+            "venue_id": short_id(source["id"]),
+            "name": _clip(source["display_name"], 500),
+            "venue_type": _clip(source.get("type"), 30),
+        }
 
     counts_by_year: list[dict] = []
     for entry in work.get("counts_by_year") or []:
@@ -234,18 +245,28 @@ def parse_enrichment(work: dict) -> dict:
             continue
         counts_by_year.append({"year": int(year), "cited_by_count": int(count)})
 
-    author_affiliations: list[tuple[str, str]] = []
+    # (author_id, institution) for every authorship that lists an institution.
+    # only the first institution is kept if the author lists several.
+    author_affiliations: list[tuple[str, dict]] = []
     for authorship in work.get("authorships") or []:
-        author = authorship.get("author") or {}
-        author_id = short_id(author.get("id"))
-        if not author_id:
-            continue
+        author_id = short_id((authorship.get("author") or {}).get("id"))
         institutions = authorship.get("institutions") or []
-        affiliation = None
-        if institutions:
-            affiliation = _clip((institutions[0] or {}).get("display_name"), 500)
-        if affiliation:
-            author_affiliations.append((author_id, affiliation))
+        if not author_id or not institutions:
+            continue
+        inst = institutions[0] or {}
+        if not inst.get("id") or not inst.get("display_name"):
+            continue
+        author_affiliations.append(
+            (
+                author_id,
+                {
+                    "institution_id": short_id(inst["id"]),
+                    "name": _clip(inst["display_name"], 500),
+                    "country_code": _clip(inst.get("country_code"), 2),
+                    "institution_type": _clip(inst.get("type"), 30),
+                },
+            )
+        )
 
     return {
         "paper_id": pid,

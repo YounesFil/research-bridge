@@ -117,12 +117,19 @@ export const useCollections = () =>
 export const useCollection = (id) =>
   useQuery({ queryKey: ["collection", id], queryFn: () => api.collection(id), enabled: !!id });
 
+export const useActivity = (limit = 15) =>
+  useQuery({ queryKey: ["activity", limit], queryFn: () => api.activity(limit) });
+
 export function useCollectionMutations() {
   const qc = useQueryClient();
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["collections"] });
-    qc.invalidateQueries({ queryKey: ["collection"] });
-  };
+  // returned so react-query waits for the refetch before the page's own onSuccess
+  // runs (otherwise jumping to a just-created/copied collection finds no such id)
+  const invalidate = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["collections"] }),
+      qc.invalidateQueries({ queryKey: ["collection"] }),
+      qc.invalidateQueries({ queryKey: ["activity"] }),
+    ]);
   return {
     create: useMutation({ mutationFn: api.createCollection, onSuccess: invalidate }),
     update: useMutation({
@@ -138,6 +145,10 @@ export function useCollectionMutations() {
       mutationFn: ({ cid, pid }) => api.removePaper(cid, pid),
       onSuccess: invalidate,
     }),
+    copy: useMutation({
+      mutationFn: ({ id, name }) => api.copyCollection(id, { name }),
+      onSuccess: invalidate,
+    }),
   };
 }
 
@@ -147,7 +158,10 @@ export const useNotesForPaper = (id) =>
 
 export function useNoteMutations(paperId) {
   const qc = useQueryClient();
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["notes", paperId] });
+  const invalidate = () => {
+    qc.invalidateQueries({ queryKey: ["notes", paperId] });
+    qc.invalidateQueries({ queryKey: ["activity"] });
+  };
   return {
     create: useMutation({ mutationFn: api.createNote, onSuccess: invalidate }),
     update: useMutation({

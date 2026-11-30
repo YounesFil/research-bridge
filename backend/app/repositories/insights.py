@@ -32,7 +32,7 @@ def field_distribution(limit: int = 12) -> list[FieldCount]:
     rows = fetch_all(
         """SELECT t.field_name, COUNT(DISTINCT pt.paper_id) AS paper_count
            FROM paper_topics pt
-           JOIN topics t ON t.topic_id = pt.topic_id
+           JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id
            JOIN papers p ON p.paper_id = pt.paper_id
            WHERE p.is_stub = 0 AND t.field_name IS NOT NULL
            GROUP BY t.field_name ORDER BY paper_count DESC LIMIT %s""",
@@ -76,7 +76,7 @@ def cross_field_bridges(limit: int = 15) -> list[CrossFieldBridge]:
                       AS local_citation_count
            FROM papers p
            JOIN paper_topics pt ON pt.paper_id = p.paper_id
-           JOIN topics t ON t.topic_id = pt.topic_id
+           JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id
            WHERE p.is_stub = 0 AND t.field_name IS NOT NULL
            GROUP BY p.paper_id, p.title
            HAVING field_count >= 2

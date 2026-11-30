@@ -96,7 +96,7 @@ def _fields_for_authors(author_ids: list[str]) -> dict[str, list[str]]:
             FROM paper_authors pa
             JOIN papers p ON p.paper_id = pa.paper_id AND p.is_stub = 0
             JOIN paper_topics pt ON pt.paper_id = p.paper_id
-            JOIN topics t ON t.topic_id = pt.topic_id
+            JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id
             WHERE pa.author_id IN ({placeholders}) AND t.field_name IS NOT NULL
             GROUP BY pa.author_id, t.field_name
             ORDER BY pa.author_id, freq DESC, t.field_name""",

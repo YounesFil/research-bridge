@@ -95,7 +95,7 @@ def search_topics(
 
     total = fetch_one(
         f"""SELECT COUNT(DISTINCT t.topic_id) AS n
-            FROM topics t
+            FROM v_topic_hierarchy t
             JOIN paper_topics pt ON pt.topic_id = t.topic_id
             JOIN papers p ON p.paper_id = pt.paper_id
             WHERE {where_sql}""",
@@ -104,7 +104,7 @@ def search_topics(
     rows = fetch_all(
         f"""SELECT t.topic_id, t.name, t.field_name, t.subfield_name,
                    COUNT(DISTINCT p.paper_id) AS paper_count
-            FROM topics t
+            FROM v_topic_hierarchy t
             JOIN paper_topics pt ON pt.topic_id = t.topic_id
             JOIN papers p ON p.paper_id = pt.paper_id
             WHERE {where_sql}
@@ -121,7 +121,7 @@ def get_field(field_name: str) -> FieldDetail | None:
         """SELECT COUNT(DISTINCT p.paper_id) AS paper_count,
                   COUNT(DISTINCT t.topic_id) AS topic_count
            FROM paper_topics pt
-           JOIN topics t ON t.topic_id = pt.topic_id
+           JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id
            JOIN papers p ON p.paper_id = pt.paper_id
            WHERE t.field_name = %s AND p.is_stub = 0""",
         (field_name,),
@@ -132,7 +132,7 @@ def get_field(field_name: str) -> FieldDetail | None:
     top_topics = fetch_all(
         """SELECT t.topic_id, t.name, t.field_name, t.subfield_name,
                   COUNT(DISTINCT p.paper_id) AS paper_count
-           FROM topics t
+           FROM v_topic_hierarchy t
            JOIN paper_topics pt ON pt.topic_id = t.topic_id
            JOIN papers p ON p.paper_id = pt.paper_id
            WHERE t.field_name = %s AND p.is_stub = 0
@@ -145,7 +145,7 @@ def get_field(field_name: str) -> FieldDetail | None:
         f"""SELECT DISTINCT {_SUMMARY_COLS}
             FROM papers p
             JOIN paper_topics pt ON pt.paper_id = p.paper_id
-            JOIN topics t ON t.topic_id = pt.topic_id
+            JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id
             WHERE t.field_name = %s AND p.is_stub = 0
             ORDER BY p.cited_by_count DESC
             LIMIT 8""",
@@ -155,7 +155,7 @@ def get_field(field_name: str) -> FieldDetail | None:
     trend = fetch_all(
         """SELECT p.publication_year AS year, COUNT(DISTINCT p.paper_id) AS paper_count
            FROM paper_topics pt
-           JOIN topics t ON t.topic_id = pt.topic_id
+           JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id
            JOIN papers p ON p.paper_id = pt.paper_id
            WHERE t.field_name = %s AND p.is_stub = 0 AND p.publication_year IS NOT NULL
            GROUP BY p.publication_year
@@ -175,7 +175,7 @@ def get_field(field_name: str) -> FieldDetail | None:
 def get_topic(topic_id: str) -> TopicDetail | None:
     topic = fetch_one(
         """SELECT topic_id, name, field_name, subfield_name, domain_name
-           FROM topics WHERE topic_id = %s""",
+           FROM v_topic_hierarchy WHERE topic_id = %s""",
         (topic_id,),
     )
     if not topic:
@@ -208,7 +208,7 @@ def get_topic(topic_id: str) -> TopicDetail | None:
         """SELECT t.topic_id, t.name, t.field_name, COUNT(*) AS co_occurrence
            FROM paper_topics pt1
            JOIN paper_topics pt2 ON pt2.paper_id = pt1.paper_id AND pt2.topic_id <> pt1.topic_id
-           JOIN topics t ON t.topic_id = pt2.topic_id
+           JOIN v_topic_hierarchy t ON t.topic_id = pt2.topic_id
            WHERE pt1.topic_id = %s
            GROUP BY t.topic_id, t.name, t.field_name
            ORDER BY co_occurrence DESC, t.name

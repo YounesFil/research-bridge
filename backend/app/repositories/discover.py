@@ -138,7 +138,7 @@ def research_map(limit: int, field: str | None = None) -> list[MapNode]:
     field_filter = ""
     if field:
         field_filter = (
-            "AND EXISTS (SELECT 1 FROM paper_topics ptf JOIN topics tf "
+            "AND EXISTS (SELECT 1 FROM paper_topics ptf JOIN v_topic_hierarchy tf "
             "ON tf.topic_id = ptf.topic_id "
             "WHERE ptf.paper_id = p.paper_id AND tf.field_name = %s)"
         )
@@ -153,7 +153,7 @@ def research_map(limit: int, field: str | None = None) -> list[MapNode]:
             FROM paper_map pm
             JOIN papers p ON p.paper_id = pm.paper_id
             LEFT JOIN paper_topics pt ON pt.paper_id = p.paper_id
-            LEFT JOIN topics t ON t.topic_id = pt.topic_id AND t.field_name IS NOT NULL
+            LEFT JOIN v_topic_hierarchy t ON t.topic_id = pt.topic_id AND t.field_name IS NOT NULL
             WHERE p.is_stub = 0 {field_filter}
             GROUP BY pm.paper_id, p.title, pm.x, pm.y, pm.cluster, p.cited_by_count
             ORDER BY p.cited_by_count DESC

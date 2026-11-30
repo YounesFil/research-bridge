@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, FolderOpen, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Bookmark, Copy, FolderOpen, History, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 
 import {
+  useActivity,
   useCollection,
   useCollectionMutations,
   useCollectionRecommendations,
@@ -34,16 +35,71 @@ function RecommendedForCollection({ id }) {
   );
 }
 
+const ACTION_TEXT = {
+  add_to_collection: "Added to",
+  remove_from_collection: "Removed from",
+  note_created: "Wrote a note on",
+  note_edited: "Edited a note on",
+  note_deleted: "Deleted a note on",
+};
+
+function RecentActivity() {
+  const activity = useActivity(12);
+  const rows = activity.data || [];
+  if (activity.isLoading || rows.length === 0) return null;
+  return (
+    <div className="card stack gap-3">
+      <div className="section-title row gap-2"><History size={14} /> Recent activity</div>
+      <div className="stack gap-2">
+        {rows.map((a) => (
+          <div key={a.log_id} className="row gap-3" style={{ fontSize: 13 }}>
+            <span className="grow clamp-2">
+              {ACTION_TEXT[a.action] || a.action}{" "}
+              {a.collection_name && <b>{a.collection_name}: </b>}
+              {a.paper_id ? (
+                <Link to={`/paper/${a.paper_id}`} className="serif">{a.paper_title || a.paper_id}</Link>
+              ) : null}
+            </span>
+            <span className="faint" style={{ whiteSpace: "nowrap" }}>
+              {new Date(a.created_at).toLocaleString()}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function CollectionDetail({ id }) {
   const detail = useCollection(id);
-  const { removePaper } = useCollectionMutations();
+  const { removePaper, update, copy } = useCollectionMutations();
   if (detail.isLoading) return <Loading />;
   if (detail.isError || !detail.data) return null;
   const c = detail.data;
+
+  const rename = () => {
+    const name = window.prompt("New name for this collection", c.name);
+    if (name && name.trim() && name.trim() !== c.name) update.mutate({ id, body: { name: name.trim() } });
+  };
+  const duplicate = () => {
+    const name = window.prompt("Name for the copy", `${c.name} (copy)`);
+    if (name && name.trim()) copy.mutate({ id, name: name.trim() });
+  };
+  const error = update.error || copy.error || removePaper.error;
+
   return (
     <div className="stack gap-5">
     <div className="card stack gap-4">
-      <div className="section-title">{c.name} &mdash; papers</div>
+      <div className="row gap-2">
+        <div className="section-title grow">{c.name} &mdash; papers</div>
+        <button className="btn sm" onClick={rename} disabled={update.isPending}>
+          <Pencil size={13} /> Rename
+        </button>
+        <button className="btn sm" onClick={duplicate} disabled={copy.isPending}>
+          <Copy size={13} /> Duplicate
+        </button>
+      </div>
+      {error && <p style={{ fontSize: 13, color: "var(--danger)" }}>{error.message}</p>}
       {c.papers.length === 0 ? (
         <p className="muted" style={{ fontSize: 14 }}>
           No papers yet. Open a paper and use "Save to collection".
@@ -107,6 +163,7 @@ export default function Collections() {
             <Plus size={16} /> Create
           </button>
         </form>
+        {create.error && <p style={{ fontSize: 13, color: "var(--danger)" }}>{create.error.message}</p>}
 
         {collections.isLoading ? (
           <Loading />
@@ -155,6 +212,7 @@ export default function Collections() {
         )}
 
         {selected && <CollectionDetail id={selected} />}
+        <RecentActivity />
       </div>
     </div>
   );

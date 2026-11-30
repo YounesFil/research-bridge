@@ -5,18 +5,16 @@ Run from the backend/ directory:
     .venv\\Scripts\\python.exe -m ingestion.enrich
     .venv\\Scripts\\python.exe -m ingestion.enrich --limit 300
 
-For every non-stub paper it updates the open-access links and venue on the
-paper, replaces the paper's per-year citation history, and records each
-author's affiliation. It is idempotent (safe to re-run), polite (a short delay
+For every non-stub paper it updates the open-access links and venue of the
+paper, replaces the paper's per-year citation history, and records the
+institution of each authorship. It is idempotent (safe to re-run), polite (a short delay
 between batches and the configured mailto), and resilient (the client retries
 HTTP 429/5xx with backoff, ids OpenAlex does not know are skipped, and a batch
 that still fails after retries is logged and skipped rather than aborting the
 run).
 
 counts_by_year and authorship institutions arrive with each work record, so no
-extra per-author requests are made. OpenAlex does not expose an author's total
-works_count on the dehydrated author object inside a work, so authors.works_count
-is left NULL by this pass (the column exists for a future author-level import).
+extra per-author requests are made.
 """
 from __future__ import annotations
 
@@ -33,61 +31,6 @@ from .openalex_client import ENRICH_FIELDS, OpenAlexClient, parse_enrichment
 BATCH_SIZE = 50
 
 
-# --- schema applier -------------------------------------------------------
-
-def _existing_columns(cur, table: str) -> set[str]:
-    cur.execute(
-        """SELECT COLUMN_NAME FROM information_schema.COLUMNS
-           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s""",
-        (table,),
-    )
-    return {row[0] for row in cur.fetchall()}
-
-
-def ensure_schema(conn) -> None:
-    """Apply db/enrichment.sql idempotently, adding only what is missing.
-
-    MySQL 8 lacks ADD COLUMN IF NOT EXISTS, so each column is guarded by an
-    information_schema check. The table uses CREATE TABLE IF NOT EXISTS.
-    """
-    cur = conn.cursor()
-    try:
-        paper_cols = _existing_columns(cur, "papers")
-        paper_adds = {
-            "oa_url": "ADD COLUMN oa_url VARCHAR(1000) NULL",
-            "pdf_url": "ADD COLUMN pdf_url VARCHAR(1000) NULL",
-            "is_oa": "ADD COLUMN is_oa BOOLEAN NULL",
-            "venue": "ADD COLUMN venue VARCHAR(500) NULL",
-        }
-        missing = [clause for col, clause in paper_adds.items() if col not in paper_cols]
-        if missing:
-            cur.execute("ALTER TABLE papers " + ", ".join(missing))
-
-        cur.execute(
-            """CREATE TABLE IF NOT EXISTS paper_citation_history (
-                   paper_id        VARCHAR(20)  NOT NULL,
-                   year            SMALLINT     NOT NULL,
-                   cited_by_count  INT          NOT NULL,
-                   PRIMARY KEY (paper_id, year),
-                   CONSTRAINT fk_cith_paper FOREIGN KEY (paper_id)
-                       REFERENCES papers(paper_id) ON DELETE CASCADE
-               ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"""
-        )
-
-        author_cols = _existing_columns(cur, "authors")
-        author_adds = {
-            "affiliation": "ADD COLUMN affiliation VARCHAR(500) NULL",
-            "works_count": "ADD COLUMN works_count INT NULL",
-        }
-        missing = [clause for col, clause in author_adds.items() if col not in author_cols]
-        if missing:
-            cur.execute("ALTER TABLE authors " + ", ".join(missing))
-
-        conn.commit()
-    finally:
-        cur.close()
-
-
 # --- enrichment -----------------------------------------------------------
 
 class Enricher:
@@ -97,11 +40,10 @@ class Enricher:
         self.stats = {
             "papers_updated": 0,
             "history_rows": 0,
-            "authors_updated": 0,
+            "authorships_updated": 0,
             "works_missing": 0,
             "batches_failed": 0,
         }
-        self._authors_done: set[str] = set()
 
     def non_stub_ids(self) -> list[str]:
         cur = self.conn.cursor()
@@ -116,11 +58,20 @@ class Enricher:
         if not pid:
             return
 
+        venue = data["venue"]
+        if venue:
+            cur.execute(
+                """INSERT INTO venues (venue_id, name, venue_type)
+                   VALUES (%(venue_id)s, %(name)s, %(venue_type)s)
+                   ON DUPLICATE KEY UPDATE name = VALUES(name), venue_type = VALUES(venue_type)""",
+                venue,
+            )
         cur.execute(
             """UPDATE papers
-               SET oa_url = %s, pdf_url = %s, is_oa = %s, venue = %s
+               SET oa_url = %s, pdf_url = %s, is_oa = %s, venue_id = %s
                WHERE paper_id = %s""",
-            (data["oa_url"], data["pdf_url"], data["is_oa"], data["venue"], pid),
+            (data["oa_url"], data["pdf_url"], data["is_oa"],
+             venue["venue_id"] if venue else None, pid),
         )
         self.stats["papers_updated"] += 1
 
@@ -139,18 +90,22 @@ class Enricher:
             )
             self.stats["history_rows"] += len(rows)
 
-        # Set each author's affiliation once (first institution seen wins), only
-        # for authors already in our database; unknown ids match no rows.
-        for author_id, affiliation in data["author_affiliations"]:
-            if author_id in self._authors_done:
-                continue
+        # affiliation is per authorship, so it goes on the paper_authors row
+        for author_id, inst in data["author_affiliations"]:
             cur.execute(
-                "UPDATE authors SET affiliation = %s WHERE author_id = %s",
-                (affiliation, author_id),
+                """INSERT INTO institutions (institution_id, name, country_code, institution_type)
+                   VALUES (%(institution_id)s, %(name)s, %(country_code)s, %(institution_type)s)
+                   ON DUPLICATE KEY UPDATE name = VALUES(name),
+                                           country_code = VALUES(country_code),
+                                           institution_type = VALUES(institution_type)""",
+                inst,
             )
-            if cur.rowcount > 0:
-                self.stats["authors_updated"] += 1
-            self._authors_done.add(author_id)
+            cur.execute(
+                """UPDATE paper_authors SET institution_id = %s
+                   WHERE paper_id = %s AND author_id = %s""",
+                (inst["institution_id"], pid, author_id),
+            )
+            self.stats["authorships_updated"] += cur.rowcount
 
     def enrich_batch(self, works: list[dict]) -> None:
         cur = self.conn.cursor()
@@ -175,7 +130,6 @@ def run_enrichment(
     client = OpenAlexClient(mailto=mailto)
     try:
         with get_connection() as conn:
-            ensure_schema(conn)
             enricher = Enricher(conn, delay=delay)
 
             ids = enricher.non_stub_ids()

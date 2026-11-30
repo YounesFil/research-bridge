@@ -96,6 +96,20 @@ class CollectionUpdate(BaseModel):
     description: str | None = None
 
 
+class CollectionCopy(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class ActivityOut(BaseModel):
+    log_id: int
+    action: str
+    paper_id: str | None = None
+    paper_title: str | None = None
+    collection_id: int | None = None
+    collection_name: str | None = None
+    created_at: datetime
+
+
 class CollectionOut(BaseModel):
     collection_id: int
     name: str

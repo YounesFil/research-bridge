@@ -66,6 +66,9 @@ export const api = {
   updateCollection: (id, body) =>
     request(`/collections/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deleteCollection: (id) => request(`/collections/${id}`, { method: "DELETE" }),
+  copyCollection: (id, body) =>
+    request(`/collections/${id}/copy`, { method: "POST", body: JSON.stringify(body) }),
+  activity: (limit = 15) => request(`/collections/activity${qs({ limit })}`),
   addPaper: (cid, pid) => request(`/collections/${cid}/papers/${pid}`, { method: "POST" }),
   removePaper: (cid, pid) =>
     request(`/collections/${cid}/papers/${pid}`, { method: "DELETE" }),

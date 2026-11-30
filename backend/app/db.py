@@ -61,6 +61,22 @@ def fetch_one(sql: str, params: tuple | dict | None = None) -> dict | None:
             cur.close()
 
 
+def call_proc(name: str, args: tuple = ()) -> list[dict]:
+    """CALL a stored procedure and return the rows of its (last) result set."""
+    with get_connection() as conn:
+        cur = conn.cursor()
+        try:
+            cur.callproc(name, args)
+            rows: list[dict] = []
+            for result in cur.stored_results():
+                cols = result.column_names
+                rows = [dict(zip(cols, r)) for r in result.fetchall()]
+            conn.commit()
+            return rows
+        finally:
+            cur.close()
+
+
 def execute(sql: str, params: tuple | dict | None = None) -> int:
     """Run a write and commit. Returns lastrowid when present, else affected rows."""
     with get_connection() as conn:

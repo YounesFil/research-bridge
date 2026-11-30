@@ -9,14 +9,15 @@ Two related features sit on top of the citation graph:
     multi-paper seed set and the signals are summed across its members.
 
   * A reading path turns a target paper and its in-dataset references into an
-    ordered learning sequence: foundational work first, the target last. It is a
-    layered topological sort of the citation sub-graph over a bounded candidate
-    set, so the order is deterministic and respects "read the cited paper first".
+    ordered learning sequence: foundational work first, the target last. The
+    ordering is the stored procedure sp_reading_path (recursive CTEs), this file
+    only adds the explanation text.
 """
 from __future__ import annotations
 
 from pydantic import BaseModel
 
+from app.db import call_proc
 from app.models import PaperSummary
 from app.repositories import recommend as repo
 from app.repositories.papers import summaries_for_rows
@@ -129,11 +130,6 @@ def recommendations_for_collection(
 
 # --- reading path ---------------------------------------------------------
 
-_MAX_REFS = 80  # cap on direct references pulled into the pool (fan-out bound)
-_MAX_ENRICH = 80  # cap on one-hop references added behind the top references
-_ENRICH_FROM = 5  # top references whose own references enrich the candidate pool
-
-
 def _short_title(title: str | None, length: int = 60) -> str:
     if not title:
         return "the target paper"
@@ -145,10 +141,16 @@ def reading_path(paper_id: str, max_papers: int) -> ReadingPath | None:
     target_row = repo.paper_summary_row(paper_id)
     if target_row is None:
         return None
-
     target = summaries_for_rows([target_row])[0]
-    refs = repo.in_dataset_references(paper_id)
-    if not refs:
+
+    # ordering is done in SQL (sp_reading_path, recursive CTEs), here we only
+    # attach the paper info and write the "why" text for each step
+    rows = call_proc("sp_reading_path", (paper_id, max_papers))
+    order = [r["paper_id"] for r in rows]
+    by_id = repo.summary_rows(order)
+    summaries = {s.paper_id: s for s in summaries_for_rows([by_id[pid] for pid in order])}
+
+    if len(rows) == 1:
         step = ReadingStep(
             **target.model_dump(),
             step=1,
@@ -161,95 +163,28 @@ def reading_path(paper_id: str, max_papers: int) -> ReadingPath | None:
         )
         return ReadingPath(target=target, steps=[step], note=note)
 
-    # Candidate pool: the target, its most-cited references, and one hop behind
-    # the top few of those. Bounded here to keep the edge query cheap for survey
-    # papers; the pool is then capped again by local importance below.
-    refs = refs[:_MAX_REFS]
-    pool: dict[str, dict] = {paper_id: target_row}
-    for row in refs:
-        pool.setdefault(row["paper_id"], row)
-    hop = sorted(
-        repo.references_of([r["paper_id"] for r in refs[:_ENRICH_FROM]]),
-        key=lambda r: (-(r.get("cited_by_count") or 0), r["paper_id"]),
-    )
-    for row in hop:
-        if len(pool) >= 1 + _MAX_REFS + _MAX_ENRICH:
-            break
-        pool.setdefault(row["paper_id"], row)
-
-    pool_ids = list(pool)
-    edges = repo.internal_edges(pool_ids)
-
-    cited_by = {pid: pool[pid].get("cited_by_count") or 0 for pid in pool_ids}
-    importance = {pid: 0 for pid in pool_ids}
-    for _citing, cited in edges:
-        importance[cited] += 1
-
-    others = sorted(
-        (pid for pid in pool_ids if pid != paper_id),
-        key=lambda p: (-importance[p], -cited_by[p], p),
-    )
-    final = set(others[: max(0, max_papers - 1)]) | {paper_id}
-
-    year = {pid: pool[pid].get("publication_year") for pid in final}
-    successors: dict[str, set[str]] = {pid: set() for pid in final}
-    indegree = {pid: 0 for pid in final}
-    for citing, cited in edges:
-        if citing in final and cited in final:
-            # Read the cited (older) paper before the citing one.
-            if citing not in successors[cited]:
-                successors[cited].add(citing)
-                indegree[citing] += 1
-
-    def _level_key(pid: str) -> tuple:
-        return (year[pid] if year[pid] is not None else 9999, -cited_by[pid], pid)
-
-    # Kahn's algorithm, processed in layers so a topological level is ordered by
-    # publication year then citation count.
-    order: list[str] = []
-    remaining = dict(indegree)
-    frontier = [pid for pid in final if remaining[pid] == 0]
-    while frontier:
-        frontier.sort(key=_level_key)
-        order.extend(frontier)
-        nxt: list[str] = []
-        for pid in frontier:
-            for succ in successors[pid]:
-                remaining[succ] -= 1
-                if remaining[succ] == 0:
-                    nxt.append(succ)
-        frontier = nxt
-
-    if len(order) < len(final):  # any cycle members, appended deterministically
-        placed = set(order)
-        order.extend(sorted((pid for pid in final if pid not in placed), key=_level_key))
-
-    if order and order[-1] != paper_id:
-        order = [pid for pid in order if pid != paper_id] + [paper_id]
-
-    summaries = {s.paper_id: s for s in summaries_for_rows([pool[pid] for pid in order])}
-
     steps: list[ReadingStep] = []
-    for i, pid in enumerate(order, start=1):
-        succ_count = len(successors[pid])
+    for row in rows:
+        pid = row["paper_id"]
+        later = row["later_count"]
         if pid == paper_id:
             role, reason = "target", "Target: the paper this reading path leads to."
-        elif indegree[pid] == 0:
+        elif row["prereq_count"] == 0:
             role = "foundational"
             reason = (
-                f"Foundational: cited by {succ_count} later "
-                f"paper{'s' if succ_count != 1 else ''} in this path."
-                if succ_count
+                f"Foundational: cited by {later} later "
+                f"paper{'s' if later != 1 else ''} in this path."
+                if later
                 else "Foundational background for this path."
             )
         else:
             role = "builds-on"
-            yr = year[pid]
+            yr = summaries[pid].publication_year
             reason = f"Builds on earlier work; published {yr}." if yr else "Builds on earlier work in this path."
-        steps.append(ReadingStep(**summaries[pid].model_dump(), step=i, role=role, reason=reason))
+        steps.append(ReadingStep(**summaries[pid].model_dump(), step=row["step"], role=role, reason=reason))
 
     note = (
-        f"A {len(order)}-paper reading order from foundational work to "
+        f"A {len(steps)}-paper reading order from foundational work to "
         f"{_short_title(target.title)}."
     )
     return ReadingPath(target=target, steps=steps, note=note)

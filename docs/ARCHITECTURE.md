@@ -7,25 +7,37 @@ asked of that graph.
 
 ## Data model
 
-The schema (`db/schema.sql`) separates imported bibliographic entities from
-application data.
+The schema (`db/schema.sql`, 19 tables, all in 3NF) separates imported bibliographic
+entities from application data. Ids are the OpenAlex ids, so a re-import never makes
+duplicates. See `docs/REPORT_DRAFT.md` for the ER diagram.
 
 Bibliographic entities, imported from OpenAlex:
 
-- `papers` — one row per work, keyed by the OpenAlex short id. `is_stub` marks a
-  paper that is referenced by an imported work but has not itself been imported in
-  full; it keeps citation foreign keys valid and is backfilled on a later pass. A
-  full-text index on `(title, abstract)` backs search.
-- `authors`, `paper_authors` — authorship with position.
-- `topics`, `paper_topics` — the OpenAlex topic taxonomy (topic, subfield, field,
-  domain) with a per-paper relevance score.
-- `citations` — a directed edge with two foreign keys to `papers`
+- `papers` - one row per work. `is_stub` marks a paper that is referenced by an
+  imported work but has not been imported in full; it keeps citation foreign keys
+  valid and is backfilled on a later pass. A full-text index on `(title, abstract)`
+  backs search. `venue_id` points to `venues` (journal / conference / repository).
+- `authors`, `paper_authors` - authorship with position. The author's institution is
+  stored on `paper_authors.institution_id` (-> `institutions`), because an author can
+  change institution between papers.
+- `domains` -> `fields` -> `subfields` -> `topics`, plus `paper_topics` - the OpenAlex
+  topic taxonomy split into one table per level (the old flat `topics` table had a
+  transitive dependency topic -> subfield -> field -> domain), with a per-paper
+  relevance score. `v_topic_hierarchy` joins it back together for reads.
+- `citations` - a directed edge with two foreign keys to `papers`
   (`citing_paper_id`, `cited_paper_id`). The primary key indexes forward traversal
   (a paper's references); a secondary index on `cited_paper_id` covers reverse
   traversal (papers that cite it). A check constraint forbids self-citation.
+- `paper_citation_history`, `paper_pagerank`, `paper_map` - per-year citation counts,
+  PageRank scores and the 2D research map.
 
 Application data (the user-facing CRUD surface): `users`, `collections`,
-`collection_papers`, `notes`.
+`collection_papers`, `notes`, and `activity_log` (written only by triggers).
+
+Stored programs (`db/routines.sql`): 5 views, 3 functions, 5 procedures, 7 triggers
+and 2 events. The ones the app calls directly are `sp_shortest_citation_path`
+(Bridge Finder), `sp_reading_path`, `sp_copy_collection`, `sp_upsert_topic` (importer)
+and `sp_compute_pagerank` (`graphml.build` and a weekly event).
 
 ## Backend
 
@@ -45,13 +57,14 @@ auth means replacing one dependency.
 
 ### Key algorithms
 
-**Bridge finder** (`services/bridge.py`). Given two papers it reports three kinds
-of connection: the shortest citation path, found with a bidirectional
-breadth-first search that treats the graph as undirected for discovery but redraws
-each edge in its true direction; shared references (bibliographic coupling); and
-co-citations (papers that cite both). The bidirectional search expands the smaller
-frontier each step and stops when the frontiers meet, which keeps it fast on a
-graph of this size.
+**Bridge finder** (`services/bridge.py` + `sp_shortest_citation_path`). Given two
+papers it reports three kinds of connection: the shortest citation path, shared
+references (bibliographic coupling), and co-citations (papers that cite both). The
+path is a breadth-first search inside MySQL: a temporary table holds every paper
+reached so far with its parent and depth, each loop adds the neighbours of the
+current frontier in both citation directions (`INSERT IGNORE` keeps the first,
+shortest, way a paper was reached), and a recursive CTE walks the parent pointers
+back from the target to rebuild the path.
 
 **Recommendations** (`services/recommend.py`). Related papers are scored by
 combining four signals drawn from one grouped query each — co-citation,
@@ -61,13 +74,13 @@ runs for a single paper or a whole collection; a collection is simply a multi-pa
 seed set whose signals are summed across members. Each recommendation carries the
 counts behind its score so the UI can explain why it was suggested.
 
-**Reading path** (`services/recommend.py`). Given a target paper, the service
-collects its in-dataset references (and one hop behind the most important of them),
-bounds the candidate set, then builds a prerequisite DAG where an edge from a cited
-paper to a citing paper means "read the older one first". A layered topological
-sort (Kahn's algorithm) produces the order; within a layer, papers are sorted by
-year then citation count. The target is forced last. The result is a deterministic
-sequence from foundational work up to the paper the reader asked about.
+**Reading path** (`sp_reading_path`). Given a target paper, a recursive CTE collects
+what it cites and what those cite (two levels). The papers most cited inside that
+pool are kept, then a second recursive CTE gives every kept paper a layer = the
+longest chain of citations leading to it inside the set (layer 0 cites nothing else
+in the set, so it is read first). Papers are ordered by layer, then year, then
+citation count, and the target is always last. `services/recommend.py` only adds
+the explanation text for each step.
 
 ### Caching
 
@@ -85,14 +98,15 @@ Three analytical features sit beside the core API:
   a numpy artifact. Cosine similarity over those vectors powers "similar by content";
   KMeans clusters and a t-SNE projection (stored in `paper_map`) drive the interactive
   research map.
-- **Graph intelligence** (`backend/graphml/`). PageRank over the citation graph
-  (stored in `paper_pagerank`) gives an influence ranking that flows through the
-  network rather than counting citations directly. Suggested citations use Adamic-Adar
+- **Graph intelligence**. PageRank over the citation graph is the stored procedure
+  `sp_compute_pagerank` (power iteration, 50 rounds, damping 0.85); scores go in
+  `paper_pagerank` and the view `v_paper_influence` ranks them. It gives an influence
+  ranking that flows through the network rather than counting citations directly. Suggested citations use Adamic-Adar
   link prediction over the undirected citation graph: for a paper it scores the
   neighbours-of-neighbours it does not already cite by the connections they share.
 - **Enrichment** (`backend/ingestion/enrich.py`). A second OpenAlex pass adds
-  open-access and PDF links, venue, per-year citation history
-  (`paper_citation_history`), and author affiliations.
+  open-access and PDF links, the venue (`venues`), per-year citation history
+  (`paper_citation_history`), and the institution of each authorship (`institutions`).
 
 The embeddings, clusters, and PageRank are rebuilt by scripts (`python -m
 semantic.build`, `python -m graphml.build`) and the enrichment by `python -m

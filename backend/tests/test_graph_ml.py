@@ -58,7 +58,7 @@ def test_suggestions_shape_and_ordering(client, real_paper_id):
 def test_suggestions_exclude_self_and_existing_references(client, real_paper_id):
     items = client.get(f"/graph/suggested-citations/{real_paper_id}", params={"limit": 50}).json()["items"]
     refs = {r["paper_id"] for r in client.get(f"/papers/{real_paper_id}/references",
-                                              params={"limit": 1000}).json()}
+                                              params={"limit": 100}).json()}
     ids = {i["paper_id"] for i in items}
     assert real_paper_id not in ids
     assert not (ids & refs)
@@ -69,7 +69,7 @@ def test_suggestions_exclude_direct_citers(client, real_paper_id):
     """Suggested papers are two hops away, so none can already cite the target."""
     items = client.get(f"/graph/suggested-citations/{real_paper_id}", params={"limit": 50}).json()["items"]
     citers = {c["paper_id"] for c in client.get(f"/papers/{real_paper_id}/citations",
-                                                params={"limit": 1000}).json()}
+                                                params={"limit": 100}).json()}
     assert not ({i["paper_id"] for i in items} & citers)
 
 

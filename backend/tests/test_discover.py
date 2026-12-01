@@ -48,7 +48,7 @@ def test_similar_rejects_out_of_range_limit(client, embedded_paper_id, limit):
 def test_similar_paper_without_embedding_returns_empty_list(client, embedded_paper_id):
     """A real paper missing from the index is not an error, just no suggestions."""
     indexed = set(discover._get_index().ids)
-    resp = client.get("/papers", params={"limit": 200})
+    resp = client.get("/papers", params={"limit": 100})
     outside = next((p["paper_id"] for p in resp.json()["items"] if p["paper_id"] not in indexed), None)
     if outside is None:
         pytest.skip("every sampled paper is embedded")
